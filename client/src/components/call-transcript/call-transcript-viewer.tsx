@@ -6,38 +6,33 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileText, Phone, Clock, User, Calendar as CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 
-type Appointment = {
+type CalendarAppointment = {
   appointmentId: number;
-  customerId: number;
-  serviceId: number;
   startTime: string;
   endTime: string;
   status: string;
   notes?: string;
   callTranscript?: string;
-  callDuration?: number;
-  callRecordingUrl?: string;
-};
-
-type Customer = {
-  customerId: number;
-  firstName?: string;
-  lastName?: string;
-  customerPhone: string;
-  customerEmail?: string;
-};
-
-type Service = {
-  serviceId: number;
-  name: string;
-  durationMinutes: number;
-  price?: string;
+  customer: {
+    customerId: number;
+    firstName: string;
+    lastName: string;
+    customerPhone: string;
+    email: string;
+  };
+  service: {
+    serviceId: number;
+    name: string;
+    description: string;
+    price: string;
+    durationMinutes: number;
+  };
 };
 
 interface CallTranscriptViewerProps {
-  appointment: Appointment;
-  customer?: Customer;
-  service?: Service;
+  appointment: CalendarAppointment;
+  customer: CalendarAppointment['customer'];
+  service: CalendarAppointment['service'];
 }
 
 export function CallTranscriptViewer({ appointment, customer, service }: CallTranscriptViewerProps) {
@@ -50,9 +45,7 @@ export function CallTranscriptViewer({ appointment, customer, service }: CallTra
     return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
   };
 
-  const customerName = customer 
-    ? `${customer.firstName || ""} ${customer.lastName || ""}`.trim() || customer.customerPhone
-    : "Unknown Customer";
+  const customerName = `${customer.firstName} ${customer.lastName}`.trim() || customer.customerPhone;
 
   // Get transcript from appointment database
   const transcript = appointment.callTranscript;

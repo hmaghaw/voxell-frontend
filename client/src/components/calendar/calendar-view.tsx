@@ -10,28 +10,27 @@ import { format, startOfWeek, endOfWeek, eachDayOfInterval, addDays, subDays, ad
 
 type ViewType = "day" | "week" | "month";
 
-type Appointment = {
+type CalendarAppointment = {
   appointmentId: number;
-  customerId: number;
-  serviceId: number;
   startTime: string;
   endTime: string;
   status: "scheduled" | "confirmed" | "completed" | "cancelled" | "no_show";
   notes?: string;
-};
-
-type Customer = {
-  customerId: number;
-  firstName?: string;
-  lastName?: string;
-  customerPhone: string;
-};
-
-type Service = {
-  serviceId: number;
-  name: string;
-  durationMinutes: number;
-  price?: string;
+  callTranscript?: string;
+  customer: {
+    customerId: number;
+    firstName: string;
+    lastName: string;
+    customerPhone: string;
+    email: string;
+  };
+  service: {
+    serviceId: number;
+    name: string;
+    description: string;
+    price: string;
+    durationMinutes: number;
+  };
 };
 
 const statusColors = {
@@ -47,25 +46,15 @@ export function CalendarView() {
   const [viewType, setViewType] = useState<ViewType>("week");
 
   const { data: appointments = [] } = useQuery({
-    queryKey: ["/api/appointments", { businessId: 1 }],
+    queryKey: ["/api/calendar/appointments"],
   });
 
-  const { data: customers = [] } = useQuery({
-    queryKey: ["/api/customers", { businessId: 1 }],
-  });
-
-  const { data: services = [] } = useQuery({
-    queryKey: ["/api/services", { businessId: 1 }],
-  });
-
-  const getCustomerName = (customerId: number) => {
-    const customer = (customers as Customer[]).find((c: Customer) => c.customerId === customerId);
-    return customer ? `${customer.firstName || ""} ${customer.lastName || ""}`.trim() || customer.customerPhone : "Unknown";
+  const getCustomerName = (appointment: CalendarAppointment) => {
+    return `${appointment.customer.firstName} ${appointment.customer.lastName}`.trim() || appointment.customer.customerPhone;
   };
 
-  const getServiceName = (serviceId: number) => {
-    const service = (services as Service[]).find((s: Service) => s.serviceId === serviceId);
-    return service ? service.name : "Unknown Service";
+  const getServiceName = (appointment: CalendarAppointment) => {
+    return appointment.service.name;
   };
 
   const navigateDate = (direction: "prev" | "next") => {
@@ -95,7 +84,7 @@ export function CalendarView() {
   };
 
   const getAppointmentsForDate = (date: Date) => {
-    return (appointments as Appointment[]).filter((apt: Appointment) => {
+    return (appointments as CalendarAppointment[]).filter((apt: CalendarAppointment) => {
       const aptDate = parseISO(apt.startTime);
       return isSameDay(aptDate, date);
     });
@@ -124,7 +113,7 @@ export function CalendarView() {
               No appointments scheduled for this day
             </div>
           ) : (
-            dayAppointments.map((apt: Appointment) => (
+            dayAppointments.map((apt: CalendarAppointment) => (
               <Card key={apt.appointmentId} className="border-l-4 border-l-blue-500">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
@@ -134,16 +123,16 @@ export function CalendarView() {
                         {format(parseISO(apt.startTime), "h:mm a")} - {format(parseISO(apt.endTime), "h:mm a")}
                       </span>
                     </div>
-                    <Badge variant="secondary" className={statusColors[apt.status]}>
+                    <Badge variant="secondary" className={statusColors[apt.status as keyof typeof statusColors]}>
                       {apt.status}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-2 mb-1">
                     <User className="h-4 w-4 text-muted-foreground" />
-                    <span>{getCustomerName(apt.customerId)}</span>
+                    <span>{getCustomerName(apt)}</span>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    {getServiceName(apt.serviceId)}
+                    {getServiceName(apt)} • ${apt.service.price}
                   </div>
                   {apt.notes && (
                     <div className="text-sm text-muted-foreground mt-2 italic">
@@ -153,8 +142,8 @@ export function CalendarView() {
                   <div className="mt-3 flex gap-2">
                     <CallTranscriptViewer 
                       appointment={apt}
-                      customer={(customers as Customer[]).find(c => c.customerId === apt.customerId)}
-                      service={(services as Service[]).find(s => s.serviceId === apt.serviceId)}
+                      customer={apt.customer}
+                      service={apt.service}
                     />
                   </div>
                 </CardContent>
@@ -184,9 +173,9 @@ export function CalendarView() {
                 {format(day, "d")}
               </div>
               <div className="space-y-1">
-                {dayAppointments.slice(0, 3).map((apt: Appointment) => (
+                {dayAppointments.slice(0, 3).map((apt: CalendarAppointment) => (
                   <div key={apt.appointmentId} className="text-xs p-1 bg-blue-100 rounded text-blue-800 truncate">
-                    {format(parseISO(apt.startTime), "h:mm a")} {getCustomerName(apt.customerId)}
+                    {format(parseISO(apt.startTime), "h:mm a")} {getCustomerName(apt)}
                   </div>
                 ))}
                 {dayAppointments.length > 3 && (
@@ -237,7 +226,7 @@ export function CalendarView() {
                 {format(day, "d")}
               </div>
               <div className="space-y-1">
-                {dayAppointments.slice(0, 2).map((apt: Appointment) => (
+                {dayAppointments.slice(0, 2).map((apt: CalendarAppointment) => (
                   <div key={apt.appointmentId} className="text-xs p-1 bg-blue-100 rounded text-blue-800 truncate">
                     {format(parseISO(apt.startTime), "h:mm")}
                   </div>

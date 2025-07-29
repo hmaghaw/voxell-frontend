@@ -255,7 +255,7 @@ export class DatabaseStorage implements IStorage {
     const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
 
     const monthlyRevenue = await db.select({ 
-      revenue: sql<number>`sum(cast(s.price as decimal))` 
+      revenue: sql<number>`sum(cast(${service.price} as decimal))` 
     })
       .from(appointment)
       .innerJoin(service, eq(appointment.serviceId, service.serviceId))
