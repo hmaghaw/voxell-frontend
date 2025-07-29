@@ -33,7 +33,11 @@ const registerSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>;
 type RegisterForm = z.infer<typeof registerSchema>;
 
-export default function LoginPage() {
+interface LoginPageProps {
+  onLoginSuccess?: () => void;
+}
+
+export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -74,14 +78,21 @@ export default function LoginPage() {
         localStorage.setItem('authToken', result.token);
         localStorage.setItem('businessId', result.business_id);
         localStorage.setItem('adminId', result.admin_id);
+        localStorage.setItem('adminName', result.admin_name);
+        if (result.admin_phone) {
+          localStorage.setItem('adminPhone', result.admin_phone);
+        }
         
         toast({
           title: "Login Successful",
           description: "Welcome back to your business portal",
         });
         
+        // Call the success callback to update auth state
+        onLoginSuccess?.();
+        
         // Redirect to dashboard
-        window.location.href = '/dashboard';
+        window.location.href = '/';
       } else {
         const error = await response.json();
         toast({

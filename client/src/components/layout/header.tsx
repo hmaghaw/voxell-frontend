@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
+import { LogoutButton } from "@/components/ui/logout-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,12 +15,19 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bell, Search, Sun, Moon, ChevronDown } from "lucide-react";
 
 export default function Header() {
-  const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [notifications] = useState(3);
 
-  const getInitials = (firstName: string, lastName: string) => {
-    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  // Get user info from localStorage
+  const adminName = localStorage.getItem('adminName') || 'Admin';
+  const businessId = localStorage.getItem('businessId') || '';
+
+  const getInitials = (name: string) => {
+    const parts = name.split(' ');
+    if (parts.length >= 2) {
+      return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
+    }
+    return name.charAt(0).toUpperCase();
   };
 
   return (
@@ -62,39 +69,36 @@ export default function Header() {
             )}
           </Button>
 
-          {/* Profile Dropdown */}
+          {/* User Profile */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center space-x-2 text-sm">
+              <Button variant="ghost" className="flex items-center space-x-2 hover:bg-gray-100 dark:hover:bg-gray-700">
                 <Avatar className="w-8 h-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground">
-                    {user ? getInitials(user.firstName, user.lastName) : "U"}
+                  <AvatarFallback className="bg-blue-500 text-white text-sm">
+                    {getInitials(adminName)}
                   </AvatarFallback>
                 </Avatar>
-                <span className="hidden md:inline">
-                  {user ? `${user.firstName} ${user.lastName}` : "User"}
-                </span>
-                <ChevronDown className="w-4 h-4" />
+                <div className="hidden md:block text-left">
+                  <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                    {adminName}
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    Business ID: {businessId}
+                  </div>
+                </div>
+                <ChevronDown className="w-4 h-4 text-gray-500" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium">
-                    {user ? `${user.firstName} ${user.lastName}` : "User"}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {user?.email || "user@example.com"}
-                  </p>
-                </div>
-              </DropdownMenuLabel>
+              <DropdownMenuLabel>My Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>Profile Settings</DropdownMenuItem>
+              <DropdownMenuItem>Business Settings</DropdownMenuItem>
               <DropdownMenuItem>Billing</DropdownMenuItem>
               <DropdownMenuItem>Support</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => logout()}>
-                Sign Out
+              <DropdownMenuItem asChild>
+                <LogoutButton />
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
