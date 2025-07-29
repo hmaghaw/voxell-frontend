@@ -267,6 +267,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Management API routes for the new management pages
+  
+  // Businesses route
+  app.get("/api/businesses", async (req, res) => {
+    try {
+      const businesses = await storage.getBusinesses();
+      res.json(businesses);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Services routes
+  app.get("/api/services", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      const language = req.query.language as string || 'en';
+      const services = await storage.getServices(businessId);
+      res.json({ data: services });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Customers routes
+  app.get("/api/customers", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      const customers = await storage.getCustomers(businessId);
+      res.json({ data: customers });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Business phones routes
+  app.get("/api/business-phones", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      // For demo purposes, return mock phone data
+      const phones = [
+        {
+          business_phone_id: 1,
+          business_id: businessId,
+          business_phone: "+1 (555) 123-4567",
+          is_primary: true,
+          created_at: new Date().toISOString()
+        },
+        {
+          business_phone_id: 2,
+          business_id: businessId,
+          business_phone: "+1 (555) 987-6543",
+          is_primary: false,
+          created_at: new Date().toISOString()
+        }
+      ];
+      res.json({ data: phones });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Translations routes
+  app.get("/api/translations", async (req, res) => {
+    try {
+      const language = req.query.language as string || 'en';
+      // For demo purposes, return mock translation data
+      const translations = [
+        {
+          translation_id: 1,
+          phrase: "Welcome",
+          language_code: language,
+          translated_phrase: language === 'es' ? 'Bienvenido' : language === 'fr' ? 'Bienvenue' : 'Welcome',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          translation_id: 2,
+          phrase: "Appointment",
+          language_code: language,
+          translated_phrase: language === 'es' ? 'Cita' : language === 'fr' ? 'Rendez-vous' : 'Appointment',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      ];
+      res.json({ data: translations });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // External API proxy - fetch appointments from external service
   app.get("/api/external/appointments", async (req, res) => {
     try {
