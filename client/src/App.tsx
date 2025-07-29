@@ -19,6 +19,7 @@ import Services from "@/pages/services";
 import BusinessHours from "@/pages/business-hours";
 import BusinessPhones from "@/pages/business-phones";
 import Customers from "@/pages/customers";
+import DatabaseBrowser from "@/pages/database-browser";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import NotFound from "@/pages/not-found";
 
@@ -41,6 +42,7 @@ function Router() {
             <Route path="/business-hours" component={BusinessHours} />
             <Route path="/business-phones" component={BusinessPhones} />
             <Route path="/customers" component={Customers} />
+            <Route path="/database" component={DatabaseBrowser} />
             <Route path="/settings" component={Settings} />
             <Route component={NotFound} />
           </Switch>

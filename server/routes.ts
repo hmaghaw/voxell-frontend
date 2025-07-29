@@ -497,6 +497,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Database browser endpoints
+  app.get('/api/database/tables', async (req, res) => {
+    try {
+      const result = await db.execute(`
+        SELECT 
+          table_name,
+          (SELECT COUNT(*) FROM information_schema.columns WHERE table_name = t.table_name AND table_schema = 'public') as column_count
+        FROM information_schema.tables t
+        WHERE table_schema = 'public'
+        ORDER BY table_name
+      `);
+      res.json(result.rows);
+    } catch (error) {
+      console.error('Database tables error:', error);
+      res.status(500).json({ error: 'Failed to fetch tables' });
+    }
+  });
+
+  app.get('/api/database/table-data', async (req, res) => {
+    try {
+      const { table } = req.query;
+      if (!table || typeof table !== 'string') {
+        return res.status(400).json({ error: 'Table name required' });
+      }
+      
+      // Whitelist allowed tables for security
+      const allowedTables = ['business', 'customer', 'service', 'appointment', 'business_hours', 'business_phone', 'translations'];
+      if (!allowedTables.includes(table)) {
+        return res.status(400).json({ error: 'Table not allowed' });
+      }
+      
+      const result = await db.execute(`SELECT * FROM ${table} LIMIT 100`);
+      res.json(result.rows);
+    } catch (error) {
+      console.error('Database table data error:', error);
+      res.status(500).json({ error: 'Failed to fetch table data' });
+    }
+  });
+
+  app.post('/api/database/query', async (req, res) => {
+    try {
+      const { query } = req.body;
+      if (!query || typeof query !== 'string') {
+        return res.status(400).json({ error: 'Query required' });
+      }
+      
+      // Only allow SELECT queries for safety
+      if (!query.trim().toLowerCase().startsWith('select')) {
+        return res.status(400).json({ error: 'Only SELECT queries are allowed' });
+      }
+      
+      const result = await db.execute(query);
+      res.json(result.rows);
+    } catch (error: any) {
+      console.error('Database query error:', error);
+      res.status(500).json({ error: error.message || 'Query execution failed' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

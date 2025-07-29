@@ -13,7 +13,8 @@ import {
   Radio,
   Languages,
   Briefcase,
-  Clock
+  Clock,
+  Database
 } from "lucide-react";
 
 const navigation = [
@@ -29,6 +30,7 @@ const navigation = [
   { name: "Business Hours", href: "/business-hours", icon: Clock },
   { name: "Phone Numbers", href: "/business-phones", icon: Phone },
   { name: "Customers", href: "/customers", icon: Users },
+  { name: "Database", href: "/database", icon: Database },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
