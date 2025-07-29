@@ -12,6 +12,7 @@ export interface Service {
   buffer_after_minutes?: number;
   translated_name?: string;
   translated_description?: string;
+  is_active?: boolean;
 }
 
 export interface Business {

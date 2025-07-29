@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Plus, Edit, Trash2, Clock, DollarSign, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -288,8 +289,8 @@ export default function ServicesPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="default">
-                          Active
+                        <Badge variant={service.is_active !== false ? "default" : "secondary"}>
+                          {service.is_active !== false ? "Active" : "Inactive"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -427,6 +428,7 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
     price: 0,
     buffer_before_minutes: 5,
     buffer_after_minutes: 5,
+    is_active: true,
   });
 
   // Update form data when service changes
@@ -439,6 +441,7 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
         price: service.price || 0,
         buffer_before_minutes: service.buffer_before_minutes || 5,
         buffer_after_minutes: service.buffer_after_minutes || 5,
+        is_active: service.is_active !== undefined ? service.is_active : true,
       });
     } else {
       setFormData({
@@ -448,6 +451,7 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
         price: 0,
         buffer_before_minutes: 5,
         buffer_after_minutes: 5,
+        is_active: true,
       });
     }
   }, [service]);
@@ -543,6 +547,21 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
               onChange={(e) => setFormData({ ...formData, buffer_after_minutes: parseInt(e.target.value) || 0 })}
               className="col-span-3"
             />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="is_active" className="text-right">
+              Active
+            </Label>
+            <div className="col-span-3 flex items-center space-x-2">
+              <Switch
+                id="is_active"
+                checked={formData.is_active}
+                onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+              />
+              <Label htmlFor="is_active" className="text-sm text-muted-foreground">
+                {formData.is_active ? 'Service is active and bookable' : 'Service is inactive and hidden'}
+              </Label>
+            </div>
           </div>
         </div>
         <DialogFooter>
