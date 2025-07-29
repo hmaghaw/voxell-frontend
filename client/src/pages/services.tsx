@@ -39,7 +39,8 @@ export default function ServicesPage() {
         },
         body: JSON.stringify({
           business_id: selectedBusiness,
-          language: selectedLanguage
+          language: selectedLanguage,
+          all: true
         })
       });
       if (!response.ok) throw new Error('Failed to fetch services');
