@@ -464,7 +464,7 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
       name: formData.name.trim(),
       description: formData.description.trim(),
       duration_minutes: Number(formData.duration_minutes),
-      price: Number(formData.price),
+      price: parseFloat(formData.price.toString()) || 0,
       buffer_before_minutes: Number(formData.buffer_before_minutes),
       buffer_after_minutes: Number(formData.buffer_after_minutes),
       is_active: Boolean(formData.is_active),
@@ -534,7 +534,7 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
               type="number"
               step="0.01"
               value={formData.price}
-              onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) || 0 })}
+              onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
               className="col-span-3"
             />
           </div>
