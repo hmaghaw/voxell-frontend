@@ -1,82 +1,152 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, decimal, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, decimal, boolean, time } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: text("email").notNull().unique(),
-  password: text("password").notNull(),
-  firstName: text("first_name").notNull(),
-  lastName: text("last_name").notNull(),
-  role: text("role").notNull().default("agent"),
-  department: text("department"),
-  isActive: boolean("is_active").notNull().default(true),
+export const business = pgTable("business", {
+  businessId: integer("business_id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  timezone: varchar("timezone", { length: 50 }).notNull().default("UTC"),
+  status: varchar("status", { length: 20 }).notNull().default("active"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const businessMessages = pgTable("business_messages", {
+  businessMessageId: integer("business_message_id").primaryKey(),
+  businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
+  type: varchar("type", { length: 50 }).notNull().default("greeting"),
+  message: text("message").notNull(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const businessPhone = pgTable("business_phone", {
+  businessPhoneId: integer("business_phone_id").primaryKey(),
+  businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
+  businessPhone: varchar("business_phone", { length: 20 }).notNull().unique(),
+  isPrimary: boolean("is_primary").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const callRecords = pgTable("call_records", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  callId: text("call_id").notNull().unique(),
-  agentId: varchar("agent_id").references(() => users.id),
-  duration: integer("duration").notNull(), // in seconds
-  sentimentScore: decimal("sentiment_score", { precision: 3, scale: 2 }),
-  emotionDetected: text("emotion_detected"),
-  transcription: text("transcription"),
-  keywords: text("keywords").array(),
-  resolutionStatus: text("resolution_status").notNull().default("pending"),
-  customerSatisfaction: decimal("customer_satisfaction", { precision: 2, scale: 1 }),
+export const customer = pgTable("customer", {
+  customerId: integer("customer_id").primaryKey(),
+  businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
+  customerPhone: varchar("customer_phone", { length: 20 }).notNull(),
+  firstName: varchar("first_name", { length: 100 }),
+  lastName: varchar("last_name", { length: 100 }),
+  email: varchar("email", { length: 255 }),
+  language: varchar("language", { length: 10 }).default("en"),
+  notes: text("notes"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const service = pgTable("service", {
+  serviceId: integer("service_id").primaryKey(),
+  businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  durationMinutes: integer("duration_minutes").notNull(),
+  price: decimal("price", { precision: 10, scale: 2 }),
+  isActive: boolean("is_active").default(true),
+  bufferBeforeMinutes: integer("buffer_before_minutes").default(0),
+  bufferAfterMinutes: integer("buffer_after_minutes").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const businessHours = pgTable("business_hours", {
+  businessHoursId: integer("business_hours_id").primaryKey(),
+  businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
+  dayOfWeek: integer("day_of_week").notNull(), // 0=Monday, 6=Sunday
+  openTime: time("open_time"),
+  closeTime: time("close_time"),
+  isClosed: boolean("is_closed").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const appointment = pgTable("appointment", {
+  appointmentId: integer("appointment_id").primaryKey(),
+  businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
+  customerId: integer("customer_id").notNull().references(() => customer.customerId, { onDelete: "cascade" }),
+  serviceId: integer("service_id").notNull().references(() => service.serviceId, { onDelete: "cascade" }),
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time").notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("scheduled"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const businessAdminPhone = pgTable("business_admin_phone", {
+  businessAdminPhoneId: integer("business_admin_phone_id").primaryKey(),
+  businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
+  adminPhone: varchar("admin_phone", { length: 20 }).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const voiceAnalytics = pgTable("voice_analytics", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  callId: varchar("call_id").references(() => callRecords.id),
-  speechAccuracy: decimal("speech_accuracy", { precision: 5, scale: 2 }),
-  processingSpeed: decimal("processing_speed", { precision: 4, scale: 3 }), // in seconds
-  audioClarity: decimal("audio_clarity", { precision: 5, scale: 2 }),
-  backgroundNoise: text("background_noise"),
-  speakingRate: text("speaking_rate"),
+export const translations = pgTable("translations", {
+  translationId: integer("translation_id").primaryKey(),
+  phrase: varchar("phrase", { length: 255 }).notNull(),
+  languageCode: varchar("language_code", { length: 10 }).notNull(),
+  translatedPhrase: text("translated_phrase").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const sentimentAnalysis = pgTable("sentiment_analysis", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  callId: varchar("call_id").references(() => callRecords.id),
-  overallSentiment: decimal("overall_sentiment", { precision: 3, scale: 2 }),
-  positiveScore: decimal("positive_score", { precision: 5, scale: 2 }),
-  negativeScore: decimal("negative_score", { precision: 5, scale: 2 }),
-  neutralScore: decimal("neutral_score", { precision: 5, scale: 2 }),
-  emotionBreakdown: text("emotion_breakdown"), // JSON string
-  topicSentiments: text("topic_sentiments"), // JSON string
+export const serviceTranslation = pgTable("service_translation", {
+  translationId: integer("translation_id").primaryKey(),
+  serviceId: integer("service_id").notNull().references(() => service.serviceId, { onDelete: "cascade" }),
+  languageCode: varchar("language_code", { length: 10 }).notNull(),
+  name: varchar("name", { length: 255 }),
+  description: text("description"),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
+// Create insert schemas
+export const insertBusinessSchema = createInsertSchema(business).omit({
+  businessId: true,
   createdAt: true,
+  updatedAt: true,
 });
 
-export const insertCallRecordSchema = createInsertSchema(callRecords).omit({
-  id: true,
+export const insertCustomerSchema = createInsertSchema(customer).omit({
+  customerId: true,
   createdAt: true,
+  updatedAt: true,
 });
 
-export const insertVoiceAnalyticsSchema = createInsertSchema(voiceAnalytics).omit({
-  id: true,
+export const insertServiceSchema = createInsertSchema(service).omit({
+  serviceId: true,
   createdAt: true,
+  updatedAt: true,
 });
 
-export const insertSentimentAnalysisSchema = createInsertSchema(sentimentAnalysis).omit({
-  id: true,
+export const insertAppointmentSchema = createInsertSchema(appointment).omit({
+  appointmentId: true,
   createdAt: true,
+  updatedAt: true,
 });
 
-export type User = typeof users.$inferSelect;
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type CallRecord = typeof callRecords.$inferSelect;
-export type InsertCallRecord = z.infer<typeof insertCallRecordSchema>;
-export type VoiceAnalytics = typeof voiceAnalytics.$inferSelect;
-export type InsertVoiceAnalytics = z.infer<typeof insertVoiceAnalyticsSchema>;
-export type SentimentAnalysis = typeof sentimentAnalysis.$inferSelect;
-export type InsertSentimentAnalysis = z.infer<typeof insertSentimentAnalysisSchema>;
+export const insertBusinessHoursSchema = createInsertSchema(businessHours).omit({
+  businessHoursId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Export types
+export type Business = typeof business.$inferSelect;
+export type InsertBusiness = z.infer<typeof insertBusinessSchema>;
+export type Customer = typeof customer.$inferSelect;
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type Service = typeof service.$inferSelect;
+export type InsertService = z.infer<typeof insertServiceSchema>;
+export type Appointment = typeof appointment.$inferSelect;
+export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
+export type BusinessHours = typeof businessHours.$inferSelect;
+export type InsertBusinessHours = z.infer<typeof insertBusinessHoursSchema>;

@@ -1,132 +1,227 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertUserSchema } from "@shared/schema";
+import { 
+  insertBusinessSchema, 
+  insertCustomerSchema, 
+  insertServiceSchema, 
+  insertAppointmentSchema,
+  insertBusinessHoursSchema
+} from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Authentication routes
-  app.post("/api/auth/login", async (req, res) => {
+  // For demo purposes, we'll use business ID 1 as the default business
+  const DEFAULT_BUSINESS_ID = 1;
+
+  // Business routes
+  app.get("/api/business", async (req, res) => {
     try {
-      const { email, password } = req.body;
-      
-      if (!email || !password) {
-        return res.status(400).json({ message: "Email and password are required" });
-      }
-
-      const user = await storage.getUserByEmail(email);
-      if (!user) {
-        return res.status(401).json({ message: "Invalid credentials" });
-      }
-
-      // In a real app, you'd verify the password hash
-      // For this demo, we'll accept any password
-      
-      // Store user session
-      (req as any).session = { userId: user.id };
-      
-      res.json({ 
-        user: { 
-          id: user.id, 
-          email: user.email, 
-          firstName: user.firstName, 
-          lastName: user.lastName,
-          role: user.role,
-          department: user.department
-        } 
-      });
-    } catch (error) {
-      res.status(500).json({ message: "Internal server error" });
+      const businesses = await storage.getBusinesses();
+      res.json(businesses);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 
-  app.post("/api/auth/register", async (req, res) => {
+  app.get("/api/business/:id", async (req, res) => {
     try {
-      const userData = insertUserSchema.parse(req.body);
-      
-      const existingUser = await storage.getUserByEmail(userData.email);
-      if (existingUser) {
-        return res.status(400).json({ message: "User already exists" });
+      const business = await storage.getBusiness(parseInt(req.params.id));
+      if (!business) {
+        return res.status(404).json({ message: "Business not found" });
       }
-
-      const user = await storage.createUser(userData);
-      
-      res.status(201).json({ 
-        user: { 
-          id: user.id, 
-          email: user.email, 
-          firstName: user.firstName, 
-          lastName: user.lastName,
-          role: user.role,
-          department: user.department
-        } 
-      });
-    } catch (error) {
-      res.status(500).json({ message: "Internal server error" });
+      res.json(business);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 
-  app.post("/api/auth/logout", (req, res) => {
-    (req as any).session = null;
-    res.json({ message: "Logged out successfully" });
-  });
-
-  app.get("/api/auth/me", async (req, res) => {
+  app.post("/api/business", async (req, res) => {
     try {
-      const userId = (req as any).session?.userId;
-      if (!userId) {
-        return res.status(401).json({ message: "Not authenticated" });
-      }
-
-      const user = await storage.getUser(userId);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      res.json({ 
-        user: { 
-          id: user.id, 
-          email: user.email, 
-          firstName: user.firstName, 
-          lastName: user.lastName,
-          role: user.role,
-          department: user.department
-        } 
-      });
-    } catch (error) {
-      res.status(500).json({ message: "Internal server error" });
+      const businessData = insertBusinessSchema.parse(req.body);
+      const business = await storage.createBusiness(businessData);
+      res.status(201).json(business);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
     }
   });
 
-  // Dashboard metrics
-  app.get("/api/dashboard/metrics", async (req, res) => {
+  // Customer routes
+  app.get("/api/customers", async (req, res) => {
     try {
-      const metrics = await storage.getDashboardMetrics();
-      res.json(metrics);
-    } catch (error) {
-      res.status(500).json({ message: "Internal server error" });
-    }
-  });
-
-  // Call records
-  app.get("/api/calls", async (req, res) => {
-    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
       const limit = parseInt(req.query.limit as string) || 50;
       const offset = parseInt(req.query.offset as string) || 0;
-      
-      const calls = await storage.getCallRecords(limit, offset);
-      res.json(calls);
-    } catch (error) {
-      res.status(500).json({ message: "Internal server error" });
+      const customers = await storage.getCustomers(businessId, limit, offset);
+      res.json(customers);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 
-  // Team performance
-  app.get("/api/team/performance", async (req, res) => {
+  app.get("/api/customers/:id", async (req, res) => {
     try {
-      const performance = await storage.getTeamPerformance();
-      res.json(performance);
-    } catch (error) {
-      res.status(500).json({ message: "Internal server error" });
+      const customer = await storage.getCustomer(parseInt(req.params.id));
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.json(customer);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/customers", async (req, res) => {
+    try {
+      const customerData = insertCustomerSchema.parse(req.body);
+      const customer = await storage.createCustomer(customerData);
+      res.status(201).json(customer);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Service routes
+  app.get("/api/services", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      const services = await storage.getServices(businessId);
+      res.json(services);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/services/:id", async (req, res) => {
+    try {
+      const service = await storage.getService(parseInt(req.params.id));
+      if (!service) {
+        return res.status(404).json({ message: "Service not found" });
+      }
+      res.json(service);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/services", async (req, res) => {
+    try {
+      const serviceData = insertServiceSchema.parse(req.body);
+      const service = await storage.createService(serviceData);
+      res.status(201).json(service);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Appointment routes
+  app.get("/api/appointments", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const appointments = await storage.getAppointments(businessId, limit, offset);
+      res.json(appointments);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/appointments/today", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      const appointments = await storage.getTodaysAppointments(businessId);
+      res.json(appointments);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/appointments/upcoming", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      const days = parseInt(req.query.days as string) || 7;
+      const appointments = await storage.getUpcomingAppointments(businessId, days);
+      res.json(appointments);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/appointments/:id", async (req, res) => {
+    try {
+      const appointment = await storage.getAppointment(parseInt(req.params.id));
+      if (!appointment) {
+        return res.status(404).json({ message: "Appointment not found" });
+      }
+      res.json(appointment);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/appointments", async (req, res) => {
+    try {
+      const appointmentData = insertAppointmentSchema.parse(req.body);
+      const appointment = await storage.createAppointment(appointmentData);
+      res.status(201).json(appointment);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/appointments/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updates = req.body;
+      const appointment = await storage.updateAppointment(id, updates);
+      if (!appointment) {
+        return res.status(404).json({ message: "Appointment not found" });
+      }
+      res.json(appointment);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Business hours routes
+  app.get("/api/business-hours", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      const hours = await storage.getBusinessHours(businessId);
+      res.json(hours);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/business-hours", async (req, res) => {
+    try {
+      const hoursData = insertBusinessHoursSchema.parse(req.body);
+      const hours = await storage.createBusinessHours(hoursData);
+      res.status(201).json(hours);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Dashboard metrics - updated for appointment system
+  app.get("/api/dashboard/metrics", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      const metrics = await storage.getDashboardMetrics(businessId);
+      res.json(metrics);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/dashboard/appointment-stats", async (req, res) => {
+    try {
+      const businessId = parseInt(req.query.businessId as string) || DEFAULT_BUSINESS_ID;
+      const stats = await storage.getAppointmentStats(businessId);
+      res.json(stats);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 

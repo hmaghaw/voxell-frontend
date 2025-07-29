@@ -1,8 +1,8 @@
-# Voxxell - AI Voice Insight Platform
+# Elite Wellness Spa - Appointment Management System
 
 ## Overview
 
-Voxxell is a modern, full-featured business intelligence platform for analyzing voice data and customer interactions. It's built as a complete SaaS application with a React frontend, Express.js backend, and PostgreSQL database, designed to provide real-time insights from voice analytics.
+Elite Wellness Spa is a modern appointment management system designed to handle scheduling, customer management, and service booking for wellness and spa businesses. Originally built as Voxxell (a voice analytics platform), it has been completely transformed to work with the Windsurf Appointment System database schema. The system maintains the professional purple gradient design and comprehensive dashboard UI while now managing appointments, customers, services, and business operations.
 
 ## User Preferences
 
@@ -26,10 +26,10 @@ Preferred communication style: Simple, everyday language.
 - **Error Handling**: Centralized error middleware
 
 ### Database Architecture
-- **Database**: PostgreSQL (configured for Neon serverless)
-- **ORM**: Drizzle ORM with type-safe schema definitions
-- **Migrations**: Drizzle Kit for schema management
-- **Storage**: In-memory storage implementation for development/demo
+- **Database**: PostgreSQL with Windsurf Appointment System schema
+- **ORM**: Drizzle ORM with type-safe schema definitions for appointment management
+- **Schema**: Complete appointment system with businesses, customers, services, appointments, business hours, and translations
+- **Storage**: In-memory storage implementation populated with Elite Wellness Spa demo data
 
 ## Key Components
 
@@ -46,13 +46,13 @@ Preferred communication style: Simple, everyday language.
 - **Protected Routes**: Authentication wrapper for all dashboard pages
 
 ### Core Pages
-1. **Dashboard Overview**: KPI cards, charts, activity feed
-2. **Voice Analytics**: Speech-to-text metrics, processing speed, emotion detection
-3. **Call Insights**: Call volume, agent performance, duration analytics
-4. **Sentiment Analysis**: Mood indicators, sentiment scoring, topic analysis
-5. **Reports**: Report templates, scheduled reports, custom report builder
-6. **Team Management**: User management, performance metrics, role assignment
-7. **Settings**: Profile management, notifications, integrations, security
+1. **Appointment Dashboard**: Today's appointments, revenue metrics, customer statistics, service overview
+2. **Appointment Management**: Schedule new appointments, view upcoming bookings, manage appointment status
+3. **Customer Management**: Customer database, contact information, appointment history, language preferences
+4. **Service Management**: Service catalog, pricing, duration settings, availability
+5. **Reports**: Appointment analytics, revenue reports, customer insights, service performance
+6. **Business Hours**: Operating hours configuration, holiday management, availability settings
+7. **Settings**: Business profile, notification preferences, system configuration
 
 ### UI Components
 - **Design System**: shadcn/ui with Radix UI primitives
@@ -69,34 +69,48 @@ Preferred communication style: Simple, everyday language.
 4. **State Persistence**: Local storage for theme preferences
 
 ### Database Schema
-1. **Users**: Authentication and profile information
-2. **Call Records**: Call metadata, duration, sentiment scores
-3. **Voice Analytics**: Speech processing metrics, accuracy scores
-4. **Sentiment Analysis**: Emotion breakdowns, sentiment scoring
+1. **Business**: Business information, timezone, status
+2. **Customers**: Customer profiles, contact details, language preferences, notes
+3. **Services**: Service catalog with pricing, duration, descriptions, buffer times
+4. **Appointments**: Appointment scheduling with status tracking, notes, timestamps
+5. **Business Hours**: Operating hours per day of week, closed days
+6. **Business Messages**: Customizable system messages and greetings
+7. **Translations**: Multi-language support for service names and descriptions
 
-### Mock Data Integration
-- Development uses mock data generators for realistic UI testing
-- API endpoints return structured mock responses
-- Charts and metrics populated with sample data for demonstration
+### Demo Data Integration
+- Elite Wellness Spa business with complete service catalog (massages, facials, consultations)
+- Sample customers with realistic profiles and appointment histories
+- Pre-configured business hours (Mon-Fri 9AM-6PM, Sat 9AM-3PM, Sun closed)
+- Today's appointments and upcoming bookings for demonstration
+- Revenue and appointment metrics with realistic data
+
+## Recent Changes (January 2025)
+
+### Major Platform Transformation
+- **Pivoted from Voice Analytics to Appointment Management**: Complete schema transformation from call/voice analytics to appointment booking system
+- **Integrated Windsurf Database Schema**: Implemented full appointment system database with businesses, customers, services, appointments, and business hours
+- **Updated API Layer**: All routes now handle appointment management instead of voice analytics
+- **Demo Business Setup**: Elite Wellness Spa with realistic services (Deep Tissue Massage $120, Facial Treatment $85, Consultation $50)
+- **Real-time Dashboard**: Appointment metrics, revenue tracking, customer statistics
 
 ## External Dependencies
 
-### Core Framework Dependencies
+### Core Framework Dependencies  
 - **React Ecosystem**: React, React DOM, React Router (Wouter)
 - **UI Framework**: Radix UI components, Tailwind CSS
 - **Backend**: Express.js, Drizzle ORM
 - **Development**: Vite, TypeScript, ESBuild
 
 ### Database and Storage
-- **Database**: @neondatabase/serverless for PostgreSQL
-- **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Session Store**: connect-pg-simple (configured but using in-memory for demo)
+- **Database**: PostgreSQL with Windsurf Appointment System schema
+- **ORM**: Drizzle ORM with appointment management types
+- **Storage**: In-memory implementation with appointment demo data
 
 ### Utility Libraries
 - **Validation**: Zod for schema validation
-- **Date Handling**: date-fns for date manipulation
+- **Date Handling**: date-fns for appointment scheduling
 - **Styling**: class-variance-authority, clsx for conditional classes
-- **Charts**: Recharts for data visualization
+- **Charts**: Recharts for appointment analytics visualization
 
 ## Deployment Strategy
 
