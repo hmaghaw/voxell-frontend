@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage-db";
 import { db } from "./db";
+import { format } from "date-fns";
 import { appointment, customer, service } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { 
@@ -266,13 +267,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Calendar route - get appointments for date range with relations
+  // External API proxy - fetch appointments from external service
+  app.get("/api/external/appointments", async (req, res) => {
+    try {
+      const { start, businessId } = req.query;
+      console.log('External API called with:', { start, businessId });
+      
+      // Call external API
+      const externalUrl = 'https://coffeehome.ca/api/appointments/search';
+      const params = new URLSearchParams({
+        start: start as string || format(new Date(), 'yyyy-MM-dd'),
+        businessId: businessId as string || '1'
+      });
+      
+      console.log(`Calling external API: ${externalUrl}?${params}`);
+      
+      const response = await fetch(`${externalUrl}?${params}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Elite-Wellness-Spa-Calendar/1.0'
+        },
+        timeout: 10000 // 10 second timeout
+      });
+      
+      if (!response.ok) {
+        throw new Error(`External API error: ${response.status} ${response.statusText}`);
+      }
+      
+      const externalData = await response.json();
+      console.log('External API response:', externalData);
+      
+      res.json(externalData);
+    } catch (error: any) {
+      console.error('External API error:', error.message);
+      
+      // If external API fails, fall back to local data with a warning
+      console.log('Falling back to local appointment data...');
+      
+      const localAppointments = await db.select({
+        appointmentId: appointment.appointmentId,
+        startTime: appointment.startTime,
+        endTime: appointment.endTime,
+        status: appointment.status,
+        notes: appointment.notes,
+        callTranscript: appointment.callTranscript,
+        customer: {
+          customerId: customer.customerId,
+          firstName: customer.firstName,
+          lastName: customer.lastName,
+          customerPhone: customer.customerPhone,
+          email: customer.email,
+        },
+        service: {
+          serviceId: service.serviceId,
+          name: service.name,
+          description: service.description,
+          price: service.price,
+          durationMinutes: service.durationMinutes,
+        }
+      })
+      .from(appointment)
+      .innerJoin(customer, eq(appointment.customerId, customer.customerId))
+      .innerJoin(service, eq(appointment.serviceId, service.serviceId))
+      .where(eq(appointment.businessId, DEFAULT_BUSINESS_ID))
+      .orderBy(appointment.startTime);
+      
+      res.json({
+        data: localAppointments,
+        warning: `External API (https://coffeehome.ca/api/appointments/search) unavailable. Using local data as fallback.`,
+        error: error.message,
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
+
+  // Keep local calendar route as backup
   app.get("/api/calendar/appointments", async (req, res) => {
     try {
       const { start, businessId } = req.query;
-      console.log('Calendar API called with:', { start, businessId });
+      console.log('Local Calendar API called with:', { start, businessId });
       
-      // Get appointments with customer and service details
+      // Get appointments with customer and service details from local database
       const appointmentsWithDetails = await db.select({
         appointmentId: appointment.appointmentId,
         startTime: appointment.startTime,

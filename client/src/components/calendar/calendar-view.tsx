@@ -45,12 +45,17 @@ export function CalendarView() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewType, setViewType] = useState<ViewType>("week");
 
-  const { data: appointments = [] } = useQuery({
-    queryKey: ["/api/calendar/appointments", { 
+  const { data: apiResponse = [] } = useQuery({
+    queryKey: ["/api/external/appointments", { 
       start: format(currentDate, 'yyyy-MM-dd'),
       businessId: 1 
     }],
   });
+
+  // Handle both external API format and fallback format
+  const appointments = Array.isArray(apiResponse) 
+    ? apiResponse 
+    : (apiResponse?.data || []);
 
   const getCustomerName = (appointment: CalendarAppointment) => {
     return `${appointment.customer.firstName} ${appointment.customer.lastName}`.trim() || appointment.customer.customerPhone;
