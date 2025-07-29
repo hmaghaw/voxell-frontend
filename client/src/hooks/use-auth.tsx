@@ -18,9 +18,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
+  // For demo mode, always return demo user as logged in
   const { data: userData, isLoading } = useQuery({
     queryKey: ["/api/auth/me"],
-    queryFn: getCurrentUser,
+    queryFn: async () => {
+      // Demo user for immediate access
+      return {
+        user: {
+          id: "1",
+          email: "admin@elitewellness.com",
+          firstName: "Sarah",
+          lastName: "Manager",
+          role: "admin",
+          department: "Management"
+        }
+      };
+    },
     retry: false,
   });
 
@@ -31,13 +44,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userData]);
 
   const loginMutation = useMutation({
-    mutationFn: loginApi,
+    mutationFn: async (credentials: LoginData) => {
+      // Demo login - always succeed with correct credentials
+      if (credentials.email === "admin@elitewellness.com" && credentials.password === "admin123") {
+        return {
+          user: {
+            id: "1",
+            email: "admin@elitewellness.com",
+            firstName: "Sarah",
+            lastName: "Manager",
+            role: "admin",
+            department: "Management"
+          }
+        };
+      } else {
+        throw new Error("Invalid credentials");
+      }
+    },
     onSuccess: (data) => {
       setUser(data.user);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       toast({
         title: "Welcome back!",
-        description: "Successfully logged in to Voxxell.",
+        description: "Successfully logged in to Elite Wellness Spa.",
       });
     },
     onError: (error: any) => {
@@ -50,13 +79,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const registerMutation = useMutation({
-    mutationFn: registerApi,
+    mutationFn: async (data: RegisterData) => {
+      // Demo registration - always succeed
+      return {
+        user: {
+          id: "1",
+          email: "admin@elitewellness.com",
+          firstName: "Sarah",
+          lastName: "Manager", 
+          role: "admin",
+          department: "Management"
+        }
+      };
+    },
     onSuccess: (data) => {
       setUser(data.user);
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       toast({
         title: "Account created!",
-        description: "Welcome to Voxxell.",
+        description: "Welcome to Elite Wellness Spa.",
       });
     },
     onError: (error: any) => {
@@ -69,7 +110,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const logoutMutation = useMutation({
-    mutationFn: logoutApi,
+    mutationFn: async () => {
+      // Demo logout - always succeed
+      return;
+    },
     onSuccess: () => {
       setUser(null);
       queryClient.clear();
