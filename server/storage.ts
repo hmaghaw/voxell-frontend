@@ -3,8 +3,15 @@ import {
   type Customer, type InsertCustomer,
   type Service, type InsertService,
   type Appointment, type InsertAppointment,
-  type BusinessHours, type InsertBusinessHours
+  type BusinessHours, type InsertBusinessHours,
+  business,
+  customer,
+  service,
+  appointment,
+  businessHours
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, gte, lte } from "drizzle-orm";
 
 export interface IStorage {
   // Business management
@@ -44,7 +51,7 @@ export interface IStorage {
   getAppointmentStats(businessId: number): Promise<any>;
 }
 
-export class MemStorage implements IStorage {
+export class DatabaseStorage implements IStorage {
   private businesses: Map<number, Business>;
   private customers: Map<number, Customer>;
   private services: Map<number, Service>;
@@ -481,4 +488,4 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

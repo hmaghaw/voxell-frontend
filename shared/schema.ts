@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, decimal, boolean, time } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, decimal, boolean, time, serial } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -31,7 +32,7 @@ export const businessPhone = pgTable("business_phone", {
 });
 
 export const customer = pgTable("customer", {
-  customerId: integer("customer_id").primaryKey(),
+  customerId: serial("customer_id").primaryKey(),
   businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
   customerPhone: varchar("customer_phone", { length: 20 }).notNull(),
   firstName: varchar("first_name", { length: 100 }),
@@ -45,7 +46,7 @@ export const customer = pgTable("customer", {
 });
 
 export const service = pgTable("service", {
-  serviceId: integer("service_id").primaryKey(),
+  serviceId: serial("service_id").primaryKey(),  
   businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
@@ -70,7 +71,7 @@ export const businessHours = pgTable("business_hours", {
 });
 
 export const appointment = pgTable("appointment", {
-  appointmentId: integer("appointment_id").primaryKey(),
+  appointmentId: serial("appointment_id").primaryKey(),
   businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
   customerId: integer("customer_id").notNull().references(() => customer.customerId, { onDelete: "cascade" }),
   serviceId: integer("service_id").notNull().references(() => service.serviceId, { onDelete: "cascade" }),
@@ -110,6 +111,45 @@ export const serviceTranslation = pgTable("service_translation", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Relations
+export const businessRelations = relations(business, ({ many }) => ({
+  appointments: many(appointment),
+  customers: many(customer),
+  services: many(service),
+  businessHours: many(businessHours),
+}));
+
+export const customerRelations = relations(customer, ({ one, many }) => ({
+  business: one(business, {
+    fields: [customer.businessId],
+    references: [business.businessId],
+  }),
+  appointments: many(appointment),
+}));
+
+export const serviceRelations = relations(service, ({ one, many }) => ({
+  business: one(business, {
+    fields: [service.businessId],
+    references: [business.businessId],
+  }),
+  appointments: many(appointment),
+}));
+
+export const appointmentRelations = relations(appointment, ({ one }) => ({
+  business: one(business, {
+    fields: [appointment.businessId],
+    references: [business.businessId],
+  }),
+  customer: one(customer, {
+    fields: [appointment.customerId],
+    references: [customer.customerId],
+  }),
+  service: one(service, {
+    fields: [appointment.serviceId],
+    references: [service.serviceId],
+  }),
+}));
 
 // Create insert schemas
 export const insertBusinessSchema = createInsertSchema(business).omit({

@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import { storage } from "./storage-db";
+import { db } from "./db";
+import { appointment, customer, service } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import { 
   insertBusinessSchema, 
   insertCustomerSchema, 
@@ -260,6 +263,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(hours);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Calendar route - get appointments for date range with relations
+  app.get("/api/calendar/appointments", async (req, res) => {
+    try {
+      // Get appointments with customer and service details
+      const appointmentsWithDetails = await db.select({
+        appointmentId: appointment.appointmentId,
+        startTime: appointment.startTime,
+        endTime: appointment.endTime,
+        status: appointment.status,
+        notes: appointment.notes,
+        callTranscript: appointment.callTranscript,
+        customer: {
+          customerId: customer.customerId,
+          firstName: customer.firstName,
+          lastName: customer.lastName,
+          customerPhone: customer.customerPhone,
+          email: customer.email,
+        },
+        service: {
+          serviceId: service.serviceId,
+          name: service.name,
+          description: service.description,
+          price: service.price,
+          durationMinutes: service.durationMinutes,
+        }
+      })
+      .from(appointment)
+      .innerJoin(customer, eq(appointment.customerId, customer.customerId))
+      .innerJoin(service, eq(appointment.serviceId, service.serviceId))
+      .where(eq(appointment.businessId, DEFAULT_BUSINESS_ID))
+      .orderBy(appointment.startTime);
+      
+      res.json(appointmentsWithDetails);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 
