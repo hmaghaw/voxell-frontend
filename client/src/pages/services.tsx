@@ -84,7 +84,10 @@ export default function ServicesPage() {
 
   // Upsert service mutation (for both add and edit)
   const upsertServiceMutation = useMutation({
-    mutationFn: async (serviceData: Partial<Service>) => {
+    mutationFn: async (serviceData: any) => {
+      // Log the payload for debugging
+      console.log('Sending service data:', serviceData);
+      
       const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services/upsert', {
         method: 'POST',
         headers: {
@@ -457,11 +460,16 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
   }, [service]);
 
   const handleSave = () => {
-    const serviceData = {
+    const serviceData: any = {
       ...formData,
       business_id: businessId,
-      ...(service && { service_id: service.service_id }),
     };
+    
+    // For updates, include service_id. For new services, omit it.
+    if (service && service.service_id) {
+      serviceData.service_id = service.service_id;
+    }
+    
     onSave(serviceData);
   };
 
