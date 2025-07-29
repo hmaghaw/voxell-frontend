@@ -184,6 +184,9 @@ export class MemStorage implements IStorage {
         endTime: new Date(today.getTime() + 11 * 60 * 60 * 1000), // 11 AM today
         status: "confirmed",
         notes: "First-time customer",
+        callTranscript: "Representative: Thank you for calling Elite Wellness Spa, this is Sarah. How can I help you today?\n\nCustomer: Hi, I'd like to book a deep tissue massage for today if possible.\n\nRepresentative: I'd be happy to help! Let me check our availability for today. We have a 10:00 AM slot available with our therapist Michael. Would that work?\n\nCustomer: Perfect! That sounds great.\n\nRepresentative: Wonderful! Can I get your name and phone number?\n\nCustomer: It's John Smith, and my number is (555) 123-4567.\n\nRepresentative: Great! You're all set for today at 10:00 AM for a 60-minute deep tissue massage. We'll send you a confirmation text.",
+        callDuration: 185,
+        callRecordingUrl: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
@@ -196,6 +199,9 @@ export class MemStorage implements IStorage {
         endTime: new Date(today.getTime() + 14.75 * 60 * 60 * 1000), // 2:45 PM today
         status: "scheduled",
         notes: "Regular appointment",
+        callTranscript: "Representative: Elite Wellness Spa, this is Sarah speaking. How may I assist you?\n\nCustomer: Hi Sarah! This is Sarah Johnson. I'd like to schedule my regular facial treatment.\n\nRepresentative: Hi Sarah! So nice to hear from you again. I see you usually prefer our Hydrating Facial. Would you like to book that for your usual time slot?\n\nCustomer: Yes, that would be perfect. Could we do today at 2 PM?\n\nRepresentative: Absolutely! I have you down for today at 2:00 PM for a 45-minute Hydrating Facial. Same phone number?\n\nCustomer: Yes, that's correct. Thank you so much!\n\nRepresentative: You're welcome! See you at 2 PM today.",
+        callDuration: 156,
+        callRecordingUrl: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
@@ -208,6 +214,9 @@ export class MemStorage implements IStorage {
         endTime: new Date(today.getTime() + 24 * 60 * 60 * 1000 + 9.5 * 60 * 60 * 1000), // 9:30 AM tomorrow
         status: "scheduled",
         notes: "Initial consultation",
+        callTranscript: "Representative: Buenos días, Elite Wellness Spa, habla Sarah. ¿Cómo puedo ayudarle?\n\nCustomer: Hola, me gustaría hacer una consulta inicial para ver qué servicios ofrecen.\n\nRepresentative: ¡Perfecto! Ofrecemos consultas gratuitas de 30 minutos. ¿Le parece bien mañana a las 9 de la mañana?\n\nCustomer: Sí, eso está perfecto. Mi nombre es Maria Garcia.\n\nRepresentative: Excelente, María. La tengo anotada para mañana a las 9:00 AM para una consulta inicial. ¿Cuál es su número de teléfono?\n\nCustomer: Es el (555) 123-4567.\n\nRepresentative: Perfecto. Nos vemos mañana. ¡Que tenga un buen día!",
+        callDuration: 198,
+        callRecordingUrl: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       }

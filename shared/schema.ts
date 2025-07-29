@@ -78,6 +78,9 @@ export const appointment = pgTable("appointment", {
   endTime: timestamp("end_time").notNull(),
   status: varchar("status", { length: 20 }).notNull().default("scheduled"),
   notes: text("notes"),
+  callTranscript: text("call_transcript"),
+  callDuration: integer("call_duration_seconds"),
+  callRecordingUrl: varchar("call_recording_url", { length: 500 }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

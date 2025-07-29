@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, User } from "lucide-react";
+import { CallTranscriptViewer } from "@/components/call-transcript/call-transcript-viewer";
 import { format, startOfWeek, endOfWeek, eachDayOfInterval, addDays, subDays, addWeeks, subWeeks, addMonths, subMonths, startOfMonth, endOfMonth, isSameDay, isSameMonth, parseISO } from "date-fns";
 
 type ViewType = "day" | "week" | "month";
@@ -149,6 +150,13 @@ export function CalendarView() {
                       {apt.notes}
                     </div>
                   )}
+                  <div className="mt-3 flex gap-2">
+                    <CallTranscriptViewer 
+                      appointment={apt}
+                      customer={(customers as Customer[]).find(c => c.customerId === apt.customerId)}
+                      service={(services as Service[]).find(s => s.serviceId === apt.serviceId)}
+                    />
+                  </div>
                 </CardContent>
               </Card>
             ))
