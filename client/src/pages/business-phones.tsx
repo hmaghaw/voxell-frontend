@@ -21,7 +21,7 @@ export default function BusinessPhonesPage() {
   const { data: businessPhones, isLoading, error } = useQuery({
     queryKey: ['/api/business-phones', { businessId: selectedBusiness }],
     queryFn: async () => {
-      const response = await fetch(`http://localhost:8000/api/business-phones?businessId=${selectedBusiness}`);
+      const response = await fetch(`/api/business-phones?businessId=${selectedBusiness}`);
       if (!response.ok) throw new Error('Failed to fetch business phones');
       return response.json();
     },
@@ -30,7 +30,7 @@ export default function BusinessPhonesPage() {
   const { data: businesses } = useQuery({
     queryKey: ['/api/businesses'],
     queryFn: async () => {
-      const response = await fetch('http://localhost:8000/api/businesses');
+      const response = await fetch('/api/businesses');
       if (!response.ok) throw new Error('Failed to fetch businesses');
       return response.json();
     },

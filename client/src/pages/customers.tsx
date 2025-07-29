@@ -38,7 +38,7 @@ export default function CustomersPage() {
   const { data: customers, isLoading, error } = useQuery({
     queryKey: ['/api/customers', { businessId: selectedBusiness }],
     queryFn: async () => {
-      const response = await fetch(`http://localhost:8000/api/customers?businessId=${selectedBusiness}`);
+      const response = await fetch(`/api/customers?businessId=${selectedBusiness}`);
       if (!response.ok) throw new Error('Failed to fetch customers');
       return response.json();
     },
@@ -47,7 +47,7 @@ export default function CustomersPage() {
   const { data: businesses } = useQuery({
     queryKey: ['/api/businesses'],
     queryFn: async () => {
-      const response = await fetch('http://localhost:8000/api/businesses');
+      const response = await fetch('/api/businesses');
       if (!response.ok) throw new Error('Failed to fetch businesses');
       return response.json();
     },

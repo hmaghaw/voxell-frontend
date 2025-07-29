@@ -32,7 +32,7 @@ export default function TranslationsPage() {
   const { data: translations, isLoading, error } = useQuery({
     queryKey: ['/api/translations', { language: selectedLanguage }],
     queryFn: async () => {
-      const response = await fetch(`http://localhost:8000/api/translations?language=${selectedLanguage}`);
+      const response = await fetch(`/api/translations?language=${selectedLanguage}`);
       if (!response.ok) throw new Error('Failed to fetch translations');
       return response.json();
     },
