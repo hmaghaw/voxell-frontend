@@ -80,9 +80,12 @@ export interface BusinessPhone {
 
 export interface BusinessNumberRequest {
   id: string;
-  email: string;
+  businessId: string;
+  adminId: string;
+  email?: string;
   message?: string;
   status: string; // pending, approved, rejected
+  requestedByAdmin: boolean;
   requestedAt: Date;
   processedAt?: Date;
   processedBy?: string;

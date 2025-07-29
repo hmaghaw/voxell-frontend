@@ -373,36 +373,7 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* Request Business Number Dialog */}
-          <Dialog open={isRequestDialogOpen} onOpenChange={setIsRequestDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" className="w-full">
-                <Phone className="w-4 h-4 mr-2" />
-                Request Business Number
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Request Business Phone Number</DialogTitle>
-                <DialogDescription>
-                  Submit a request to have a business phone number assigned to your account.
-                  Our team will contact you within 24 hours to set up your business line.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4 py-4">
-                <Alert>
-                  <Shield className="h-4 w-4" />
-                  <AlertDescription>
-                    Business phone numbers are assigned by our admin team to ensure security and proper verification.
-                    This process includes identity verification and business documentation review.
-                  </AlertDescription>
-                </Alert>
-                <Button onClick={handleRequestBusinessNumber} className="w-full">
-                  Submit Request
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+          {/* Note: Request Business Number moved to after login in Business Phones page */}
         </CardContent>
 
         <CardFooter>
