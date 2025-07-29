@@ -93,6 +93,13 @@ Preferred communication style: Simple, everyday language.
 - **Demo Business Setup**: Elite Wellness Spa with realistic services (Deep Tissue Massage $120, Facial Treatment $85, Consultation $50)
 - **Real-time Dashboard**: Appointment metrics, revenue tracking, customer statistics
 
+### Call Transcript Integration (January 29, 2025)
+- **Database Integration**: Updated system to use existing call transcript data stored in appointment table's `callTranscript` field
+- **Call Transcript Viewer**: Created comprehensive viewer component that displays phone conversation scripts from database
+- **Calendar Integration**: Added "View Call Script" buttons in calendar day view for appointments with recorded conversations
+- **Multi-language Support**: System displays conversation transcripts in multiple languages (English, Spanish) as stored in database
+- **Call Details Display**: Shows call duration, customer information, service details alongside conversation transcripts
+
 ## External Dependencies
 
 ### Core Framework Dependencies  

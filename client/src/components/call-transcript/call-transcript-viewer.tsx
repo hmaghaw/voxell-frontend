@@ -54,30 +54,10 @@ export function CallTranscriptViewer({ appointment, customer, service }: CallTra
     ? `${customer.firstName || ""} ${customer.lastName || ""}`.trim() || customer.customerPhone
     : "Unknown Customer";
 
-  // Sample transcript data from database
-  const transcript = appointment.callTranscript || `Representative: Thank you for calling Elite Wellness Spa, this is Sarah. How can I help you today?
+  // Get transcript from appointment database
+  const transcript = appointment.callTranscript;
 
-Customer: Hi, I'd like to book a massage appointment for this week if possible.
-
-Representative: I'd be happy to help you with that! What type of massage were you interested in?
-
-Customer: I think a deep tissue massage would be great. I've been having some tension in my shoulders.
-
-Representative: Perfect! Our deep tissue massage is 90 minutes and costs $120. Let me check our availability. What day works best for you?
-
-Customer: Could we do ${format(new Date(appointment.startTime), "EEEE")} afternoon? Maybe around ${format(new Date(appointment.startTime), "h a")}?
-
-Representative: Let me see... Yes, I have ${format(new Date(appointment.startTime), "EEEE")} at ${format(new Date(appointment.startTime), "h:mm a")} available with our licensed therapist. Can I get your name and phone number?
-
-Customer: It's ${customerName}, and my number is ${customer?.customerPhone || "(555) 123-4567"}.
-
-Representative: Great! I have you scheduled for ${format(new Date(appointment.startTime), "EEEE, MMMM d")} at ${format(new Date(appointment.startTime), "h:mm a")} for a ${service?.durationMinutes || 90}-minute ${service?.name || "deep tissue massage"}. We'll send you a confirmation text. Is there anything else I can help you with today?
-
-Customer: No, that's perfect. Thank you so much!
-
-Representative: You're welcome! We look forward to seeing you on ${format(new Date(appointment.startTime), "EEEE")}. Have a great day!`;
-
-  if (!appointment.callTranscript && !transcript) {
+  if (!transcript) {
     return (
       <Button variant="outline" size="sm" disabled>
         <FileText className="h-4 w-4 mr-1" />
@@ -161,7 +141,7 @@ Representative: You're welcome! We look forward to seeing you on ${format(new Da
                 </pre>
               </div>
               <p className="text-xs text-muted-foreground mt-3">
-                This is the complete conversation transcript from when the customer called to make their appointment.
+                Conversation transcript from the customer's phone reservation call.
               </p>
             </CardContent>
           </Card>
