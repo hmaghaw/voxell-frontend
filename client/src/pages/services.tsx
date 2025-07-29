@@ -8,19 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Plus, Edit, Trash2, Clock, DollarSign, Users } from "lucide-react";
 
-interface Service {
-  service_id: number;
-  business_id: number;
-  name: string;
-  description: string;
-  duration_minutes: number;
-  price: number;
-  is_active: boolean;
-  buffer_before_minutes: number;
-  buffer_after_minutes: number;
-  translated_name?: string;
-  translated_description?: string;
-}
+import { Service, ServicesResponse } from "@shared/schema";
 
 export default function ServicesPage() {
   const [selectedBusiness, setSelectedBusiness] = useState(1);
@@ -43,7 +31,7 @@ export default function ServicesPage() {
         })
       });
       if (!response.ok) throw new Error('Failed to fetch services');
-      return response.json();
+      return response.json() as Promise<ServicesResponse>;
     },
   });
 

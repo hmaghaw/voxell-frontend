@@ -2,7 +2,7 @@
 
 ## Overview
 
-Elite Wellness Spa is a modern appointment management system designed to handle scheduling, customer management, and service booking for wellness and spa businesses. Originally built as Voxxell (a voice analytics platform), it has been completely transformed to work with the Windsurf Appointment System database schema. The system maintains the professional purple gradient design and comprehensive dashboard UI while now managing appointments, customers, services, and business operations.
+This is a full-stack appointment management system designed for Elite Wellness Spa. The application combines a React frontend with TypeScript, shadcn/ui components, and external API integrations for appointment scheduling, customer management, and business operations. The system is built as a frontend-only application that connects to external services via APIs.
 
 ## User Preferences
 
@@ -10,153 +10,104 @@ Preferred communication style: Simple, everyday language.
 
 ## System Architecture
 
-### Frontend Architecture
-- **Framework**: React 18 with TypeScript
-- **Routing**: Wouter for client-side routing
-- **Styling**: Tailwind CSS with Radix UI components (shadcn/ui)
-- **State Management**: TanStack Query for server state
-- **Build Tool**: Vite for development and production builds
-- **Theme**: Light/dark mode support with custom CSS variables
+### Frontend-Only Architecture
+- **Framework**: React with TypeScript and Vite for build tooling
+- **UI Library**: shadcn/ui components built on top of Radix UI primitives
+- **Styling**: Tailwind CSS with custom CSS variables for theming
+- **State Management**: TanStack Query (React Query) for server state management
+- **Routing**: Wouter for lightweight client-side routing
+- **API Integration**: Direct HTTP requests to external appointment management APIs
 
-### Backend Architecture
-- **Framework**: Express.js with TypeScript
-- **Runtime**: Node.js with ES modules
-- **Session Management**: In-memory storage for demo purposes
-- **API Design**: RESTful endpoints with JSON responses
-- **Error Handling**: Centralized error middleware
+### External API Integration
+- **Services API**: https://2b474c57fe64.ngrok-free.app/api/business/services
+- **Request Format**: POST with {"business_id": 1, "language": "en"}
+- **Response Handling**: Direct frontend consumption of external API responses
+- **No Backend**: All backend functionality handled by external services
 
-### Database Architecture
-- **Database**: PostgreSQL with Windsurf Appointment System schema
-- **ORM**: Drizzle ORM with type-safe schema definitions for appointment management
-- **Schema**: Complete appointment system with businesses, customers, services, appointments, business hours, and translations
-- **Storage**: In-memory storage implementation populated with Elite Wellness Spa demo data
+### Key Design Decisions
+- **Frontend-First Approach**: The application prioritizes frontend functionality with external API integration rather than building a full backend
+- **Demo Mode**: Authentication system includes demo credentials for immediate access
+- **Component-Based Architecture**: Heavy use of reusable UI components from shadcn/ui
+- **Type Safety**: Full TypeScript implementation across frontend and shared schemas
 
 ## Key Components
 
-### Authentication System
-- **Implementation**: Custom session-based authentication
-- **Features**: Login, registration, protected routes
-- **Storage**: In-memory user storage (demo implementation)
-- **Security**: Basic email/password authentication (production would use proper password hashing)
-
-### Dashboard Layout
-- **Sidebar Navigation**: Fixed sidebar with main navigation items
-- **Header**: Search functionality, theme toggle, user profile dropdown
-- **Responsive Design**: Mobile-first approach with collapsible sidebar
-- **Protected Routes**: Authentication wrapper for all dashboard pages
-
-### Core Pages
-1. **Appointment Dashboard**: Today's appointments, revenue metrics, customer statistics, service overview
-2. **Appointment Management**: Schedule new appointments, view upcoming bookings, manage appointment status
-3. **Customer Management**: Customer database, contact information, appointment history, language preferences
-4. **Service Management**: Service catalog, pricing, duration settings, availability
-5. **Reports**: Appointment analytics, revenue reports, customer insights, service performance
-6. **Business Hours**: Operating hours configuration, holiday management, availability settings
-7. **Settings**: Business profile, notification preferences, system configuration
+### Core Features
+1. **Dashboard**: Real-time metrics display for appointments, customers, and services
+2. **Calendar View**: Multi-view calendar (day/week/month) for appointment management
+3. **Customer Management**: CRUD operations for customer data with language preferences
+4. **Service Management**: Business service catalog with pricing and duration
+5. **Business Configuration**: Hours, phone numbers, and operational settings
+6. **Call Analytics**: Voice analytics, sentiment analysis, and call insights
+7. **Translation Management**: Multi-language support for customer communications
 
 ### UI Components
-- **Design System**: shadcn/ui with Radix UI primitives
-- **Charts**: Recharts for data visualization
+- **Layout System**: Sidebar navigation with responsive header
+- **Data Tables**: Sortable and filterable tables for data management
+- **Charts**: Recharts integration for analytics visualization
 - **Forms**: React Hook Form with Zod validation
-- **Accessibility**: ARIA-compliant components throughout
+- **Modals**: Dialog components for data entry and editing
 
 ## Data Flow
 
-### Client-Server Communication
-1. **API Layer**: Fetch-based requests with error handling
-2. **Query Management**: TanStack Query for caching and synchronization
-3. **Real-time Updates**: Polling-based updates (30-second intervals for metrics)
-4. **State Persistence**: Local storage for theme preferences
+### External API Integration
+- Services data fetched from `https://2b474c57fe64.ngrok-free.app/api/business/services`
+- POST requests with business_id and language parameters
+- Error handling with toast notifications
 
 ### Database Schema
-1. **Business**: Business information, timezone, status
-2. **Customers**: Customer profiles, contact details, language preferences, notes
-3. **Services**: Service catalog with pricing, duration, descriptions, buffer times
-4. **Appointments**: Appointment scheduling with status tracking, notes, timestamps
-5. **Business Hours**: Operating hours per day of week, closed days
-6. **Business Messages**: Customizable system messages and greetings
-7. **Translations**: Multi-language support for service names and descriptions
+- **Business**: Core business entity with timezone and status
+- **Customer**: Customer information with language preferences
+- **Service**: Business services with pricing and duration
+- **Appointments**: Scheduling data with status tracking
+- **Business Configuration**: Hours, phones, and messages
 
-### Demo Data Integration
-- Elite Wellness Spa business with complete service catalog (massages, facials, consultations)
-- Sample customers with realistic profiles and appointment histories
-- Pre-configured business hours (Mon-Fri 9AM-6PM, Sat 9AM-3PM, Sun closed)
-- Today's appointments and upcoming bookings for demonstration
-- Revenue and appointment metrics with realistic data
-
-## Recent Changes (January 2025)
-
-### Major Platform Transformation
-- **Pivoted from Voice Analytics to Appointment Management**: Complete schema transformation from call/voice analytics to appointment booking system
-- **Integrated Windsurf Database Schema**: Implemented full appointment system database with businesses, customers, services, appointments, and business hours
-- **Updated API Layer**: All routes now handle appointment management instead of voice analytics
-- **Demo Business Setup**: Elite Wellness Spa with realistic services (Deep Tissue Massage $120, Facial Treatment $85, Consultation $50)
-- **Real-time Dashboard**: Appointment metrics, revenue tracking, customer statistics
-
-### Call Transcript Integration (January 29, 2025)
-- **Database Integration**: Updated system to use existing call transcript data stored in appointment table's `callTranscript` field
-- **Call Transcript Viewer**: Created comprehensive viewer component that displays phone conversation scripts from database
-- **Calendar Integration**: Added "View Call Script" buttons in calendar day view for appointments with recorded conversations
-- **Multi-language Support**: System displays conversation transcripts in multiple languages (English, Spanish) as stored in database
-- **Call Details Display**: Shows call duration, customer information, service details alongside conversation transcripts
-
-### MySQL Integration & Management System (January 29, 2025)
-- **MySQL Database Support**: Updated Flask backend to connect to user's actual MySQL databases (appointment_db and call_history)
-- **Real Database Schema Integration**: Implemented complete Windsurf appointment system schema with businesses, customers, services, appointments, business hours, phone numbers, and translations
-- **Call History Integration**: Connected to separate call_history database for retrieving actual phone conversation transcripts
-- **Comprehensive Management APIs**: Created full CRUD APIs for businesses, services, customers, business hours, phone numbers, and translations
-- **Management UI Pages**: Built complete management interfaces for translations, services, business hours, business phones, and customer management
-- **Multi-language Translation System**: Full support for Arabic, French, Chinese, Spanish, and English with translation management interface
-- **Sample Data Integration**: Used user's provided sample data for testing all management systems with realistic business scenarios
-
-### Server Architecture Cleanup (January 29, 2025)
-- **Removed Node.js Server Confusion**: Disabled TypeScript server to eliminate conflicts and database connection errors
-- **Pure Flask Backend**: System now runs exclusively on Python Flask server (`flask_server/app.py`) on port 5000
-- **MySQL Schema Ready**: Complete MySQL schema and sample data files prepared (`mysql_init/01_schema.sql`, `mysql_init/02_sample_data.sql`)
-- **Flask Server Operational**: Flask API server successfully running and responding to health checks
-- **Database Connection Pending**: Awaiting user's MySQL credentials to connect to actual database
+### State Management
+- TanStack Query for server state caching and synchronization
+- Custom hooks for authentication and theme management
+- Local state for UI interactions and form data
 
 ## External Dependencies
 
-### Core Framework Dependencies  
-- **React Ecosystem**: React, React DOM, React Router (Wouter)
-- **UI Framework**: Radix UI components, Tailwind CSS
-- **Backend**: Express.js, Drizzle ORM
-- **Development**: Vite, TypeScript, ESBuild
+### Core Libraries
+- **React 18**: Frontend framework
+- **TypeScript**: Type safety and development experience
+- **Vite**: Build tool and development server
+- **Tailwind CSS**: Utility-first styling
+- **shadcn/ui**: Component library built on Radix UI
 
-### Database and Storage
-- **Database**: PostgreSQL with Windsurf Appointment System schema
-- **ORM**: Drizzle ORM with appointment management types
-- **Storage**: In-memory implementation with appointment demo data
+### Database & ORM
+- **Drizzle ORM**: Type-safe database operations
+- **PostgreSQL**: Primary database (via Neon serverless)
+- **Drizzle Kit**: Database migrations and schema management
 
-### Utility Libraries
-- **Validation**: Zod for schema validation
-- **Date Handling**: date-fns for appointment scheduling
-- **Styling**: class-variance-authority, clsx for conditional classes
-- **Charts**: Recharts for appointment analytics visualization
+### State & Routing
+- **TanStack Query**: Server state management
+- **Wouter**: Lightweight routing
+- **React Hook Form**: Form management
+- **Zod**: Schema validation
+
+### External Services
+- **Ngrok**: External API tunneling for appointment services
+- **Date-fns**: Date manipulation and formatting
+- **Recharts**: Chart and visualization library
 
 ## Deployment Strategy
 
 ### Development Environment
-- **Development Server**: Vite dev server with HMR
-- **Backend**: tsx for TypeScript execution
-- **Database**: Local PostgreSQL or Neon serverless
-- **Environment**: NODE_ENV=development
+- **Vite Dev Server**: Hot module replacement and fast refresh
+- **TypeScript Checking**: Continuous type checking during development
+- **Replit Integration**: Development environment optimized for Replit
 
 ### Production Build
-- **Frontend**: Vite build to static assets
-- **Backend**: ESBuild bundle for Node.js
-- **Assets**: Static file serving from Express
-- **Environment**: NODE_ENV=production
+- **Frontend Build**: Vite builds optimized React application to `dist/public`
+- **Server Build**: esbuild compiles Express server to `dist/index.js`
+- **Asset Optimization**: Automatic code splitting and tree shaking
+- **Environment Variables**: Database URL and external API configuration
 
-### Configuration Management
-- **Database**: DATABASE_URL environment variable required
-- **Build Scripts**: Separate dev/build/start commands
-- **Static Assets**: Built to dist/public directory
-- **Server Bundle**: Built to dist/index.js
+### Database Management
+- **Schema Deployment**: `drizzle-kit push` for schema synchronization
+- **Migration System**: Automated migration generation and execution
+- **Connection Pooling**: Neon serverless PostgreSQL with connection pooling
 
-### Scalability Considerations
-- **Database**: PostgreSQL with connection pooling
-- **Session Management**: Ready for Redis/external session store
-- **Static Assets**: CDN-ready static file structure
-- **API Design**: RESTful with clear separation of concerns
+The application follows a modern frontend-first architecture with external API integration, making it suitable for deployment as a static frontend with serverless functions or as a containerized application with the Express server.

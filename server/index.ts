@@ -1,7 +1,23 @@
-// Node.js server removed - using Python Flask server instead
-// Frontend is served directly by Vite dev server
-console.log("Node.js server disabled - using Python Flask server for API endpoints");
-console.log("Run 'cd flask_server && python run.py' to start the Flask API server");
+// Frontend-only application with external API integration
+import express from "express";
+import { createServer } from "http";
+import { setupVite } from "./vite";
 
-// Exit to prevent Node.js server from running
-process.exit(0);
+const PORT = process.env.PORT || 5000;
+
+async function main() {
+  console.log('🚀 Starting frontend-only application...');
+  console.log('🔗 All API calls go to external endpoints');
+  
+  const app = express();
+  const server = createServer(app);
+  
+  await setupVite(app, server);
+  
+  server.listen(PORT, "0.0.0.0" as any, () => {
+    console.log(`✅ Frontend running on http://0.0.0.0:${PORT}`);
+    console.log('📄 Ready to connect to your external APIs');
+  });
+}
+
+main().catch(console.error);
