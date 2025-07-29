@@ -13,6 +13,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // For demo purposes, we'll use business ID 1 as the default business
   const DEFAULT_BUSINESS_ID = 1;
 
+  // Demo user for authentication
+  const DEMO_USER = {
+    id: "1",
+    email: "admin@elitewellness.com",
+    password: "admin123",
+    firstName: "Sarah",
+    lastName: "Manager",
+    role: "admin",
+    department: "Management"
+  };
+
+  // Authentication routes
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      // Simple demo authentication
+      if (email === DEMO_USER.email && password === DEMO_USER.password) {
+        const user = { ...DEMO_USER };
+        delete (user as any).password; // Don't send password back
+        res.json({ user });
+      } else {
+        res.status(401).json({ message: "Invalid credentials" });
+      }
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      // For demo, just return the demo user
+      const user = { ...DEMO_USER };
+      delete (user as any).password;
+      res.json({ user });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    try {
+      // For demo, always return the demo user as logged in
+      const user = { ...DEMO_USER };
+      delete (user as any).password;
+      res.json({ user });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/auth/logout", async (req, res) => {
+    try {
+      res.json({ message: "Logged out successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Business routes
   app.get("/api/business", async (req, res) => {
     try {
