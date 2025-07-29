@@ -9,12 +9,13 @@ import {
   FileText,
   Users,
   Settings,
-  Mic,
+  Calendar,
   Radio
 } from "lucide-react";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
+  { name: "Calendar", href: "/calendar", icon: Calendar },
   { name: "Voice Analytics", href: "/voice-analytics", icon: Radio },
   { name: "Call Insights", href: "/call-insights", icon: Phone },
   { name: "Sentiment Analysis", href: "/sentiment-analysis", icon: Heart },
@@ -31,11 +32,11 @@ export default function Sidebar() {
       <div className="p-6 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center space-x-3">
           <div className="gradient-primary w-10 h-10 rounded-lg flex items-center justify-center">
-            <Mic className="w-6 h-6 text-white" />
+            <Calendar className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">Voxxell</h1>
-            <p className="text-xs text-gray-500 dark:text-gray-400">AI Voice Insight</p>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-white">Elite Wellness</h1>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Spa Management</p>
           </div>
         </div>
       </div>
