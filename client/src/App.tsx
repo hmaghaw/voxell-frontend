@@ -14,6 +14,11 @@ import SentimentAnalysis from "@/pages/sentiment-analysis";
 import Reports from "@/pages/reports";
 import TeamManagement from "@/pages/team-management";
 import Settings from "@/pages/settings";
+import Translations from "@/pages/translations";
+import Services from "@/pages/services";
+import BusinessHours from "@/pages/business-hours";
+import BusinessPhones from "@/pages/business-phones";
+import Customers from "@/pages/customers";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import NotFound from "@/pages/not-found";
 
@@ -31,6 +36,11 @@ function Router() {
             <Route path="/sentiment-analysis" component={SentimentAnalysis} />
             <Route path="/reports" component={Reports} />
             <Route path="/team-management" component={TeamManagement} />
+            <Route path="/translations" component={Translations} />
+            <Route path="/services" component={Services} />
+            <Route path="/business-hours" component={BusinessHours} />
+            <Route path="/business-phones" component={BusinessPhones} />
+            <Route path="/customers" component={Customers} />
             <Route path="/settings" component={Settings} />
             <Route component={NotFound} />
           </Switch>

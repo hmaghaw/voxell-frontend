@@ -1,35 +1,97 @@
 #!/usr/bin/env python3
 """
-Flask backend for Elite Wellness Spa appointment management system.
-Provides appointment search API compatible with the calendar frontend.
+Flask backend for appointment management system.
+Supports both appointment_db and call_history MySQL databases.
 """
 
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template_string
 from flask_cors import CORS
 from datetime import datetime, timedelta
 from dateutil import parser
 import os
-import psycopg2
-from psycopg2.extras import RealDictCursor
+import mysql.connector
+from mysql.connector import Error
 import json
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for all routes
 
-# Database connection
-def get_db_connection():
-    """Get PostgreSQL database connection"""
+# Database connections
+def get_appointment_db_connection():
+    """Get appointment_db MySQL database connection"""
     try:
-        conn = psycopg2.connect(
-            host=os.getenv('PGHOST', 'localhost'),
-            database=os.getenv('PGDATABASE', 'replit'),
-            user=os.getenv('PGUSER', 'replit'),
-            password=os.getenv('PGPASSWORD', ''),
-            port=os.getenv('PGPORT', '5432')
+        conn = mysql.connector.connect(
+            host=os.getenv('MYSQL_HOST', 'localhost'),
+            database='appointment_db',
+            user=os.getenv('MYSQL_USER', 'root'),
+            password=os.getenv('MYSQL_PASSWORD', ''),
+            port=os.getenv('MYSQL_PORT', '3306'),
+            charset='utf8mb4',
+            collation='utf8mb4_unicode_ci'
         )
         return conn
+    except Error as e:
+        print(f"Appointment DB connection error: {e}")
+        return None
+
+def get_call_history_db_connection():
+    """Get call_history MySQL database connection"""
+    try:
+        conn = mysql.connector.connect(
+            host=os.getenv('MYSQL_HOST', 'localhost'),
+            database='call_history',
+            user=os.getenv('MYSQL_USER', 'root'),
+            password=os.getenv('MYSQL_PASSWORD', ''),
+            port=os.getenv('MYSQL_PORT', '3306'),
+            charset='utf8mb4',
+            collation='utf8mb4_unicode_ci'
+        )
+        return conn
+    except Error as e:
+        print(f"Call history DB connection error: {e}")
+        return None
+
+def get_call_transcript_for_customer(customer_phone):
+    """Get call transcript from call_history database for a customer phone number"""
+    try:
+        conn = get_call_history_db_connection()
+        if not conn:
+            return None
+            
+        cursor = conn.cursor(dictionary=True)
+        
+        # Get the most recent call conversation for this phone number
+        query = """
+            SELECT cc.content, cc.role, cm.meta
+            FROM call_conversation cc
+            INNER JOIN call_meta cm ON cc.call_sid = cm.call_sid
+            WHERE JSON_EXTRACT(cm.meta, '$.from') = %s 
+               OR JSON_EXTRACT(cm.meta, '$.to') = %s
+            ORDER BY cc.created_at DESC
+            LIMIT 10
+        """
+        
+        cursor.execute(query, [customer_phone, customer_phone])
+        rows = cursor.fetchall()
+        
+        if rows:
+            # Build conversation transcript
+            transcript_parts = []
+            for row in rows:
+                if row['content'] and row['role']:
+                    role_label = "Customer" if row['role'] == 'user' else "Staff"
+                    transcript_parts.append(f"{role_label}: {row['content']}")
+            
+            cursor.close()
+            conn.close()
+            return "\n".join(transcript_parts)
+            
+        cursor.close()
+        conn.close()
+        return None
+        
     except Exception as e:
-        print(f"Database connection error: {e}")
+        print(f"Error getting call transcript: {e}")
         return None
 
 @app.route('/api/appointments/search', methods=['GET'])
@@ -97,40 +159,36 @@ def search_appointments():
             }), 400
         
         # Get database connection
-        conn = get_db_connection()
+        conn = get_appointment_db_connection()
         if not conn:
             return jsonify({
                 "success": False,
                 "error": {
                     "code": "DATABASE_ERROR",
-                    "message": "Unable to connect to database"
+                    "message": "Unable to connect to appointment database"
                 }
             }), 500
             
         try:
-            # Build SQL query
+            # Build SQL query for MySQL
             query = """
                 SELECT 
-                    a.appointment_id as "appointmentId",
-                    a.start_time as "startTime",
-                    a.end_time as "endTime", 
+                    a.appointment_id as appointmentId,
+                    a.start_time as startTime,
+                    a.end_time as endTime, 
                     a.status,
                     a.notes,
-                    a.call_transcript as "callTranscript",
-                    json_build_object(
-                        'customerId', c.customer_id,
-                        'firstName', c.first_name,
-                        'lastName', c.last_name,
-                        'customerPhone', c.customer_phone,
-                        'email', c.email
-                    ) as customer,
-                    json_build_object(
-                        'serviceId', s.service_id,
-                        'name', s.name,
-                        'description', s.description,
-                        'price', s.price,
-                        'durationMinutes', s.duration_minutes
-                    ) as service
+                    c.customer_id as customerId,
+                    c.first_name as customerFirstName,
+                    c.last_name as customerLastName,
+                    c.customer_phone as customerPhone,
+                    c.email as customerEmail,
+                    c.language as customerLanguage,
+                    s.service_id as serviceId,
+                    s.name as serviceName,
+                    s.description as serviceDescription,
+                    s.price as servicePrice,
+                    s.duration_minutes as serviceDurationMinutes
                 FROM appointment a
                 INNER JOIN customer c ON a.customer_id = c.customer_id
                 INNER JOIN service s ON a.service_id = s.service_id
@@ -153,20 +211,42 @@ def search_appointments():
             query += " ORDER BY a.start_time ASC"
             
             # Execute query
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(query, params)
-                rows = cur.fetchall()
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute(query, params)
+            rows = cursor.fetchall()
+            
+            # Convert to proper format and get call transcripts
+            appointments = []
+            for row in rows:
+                # Get call transcript from call_history database
+                call_transcript = get_call_transcript_for_customer(row['customerPhone'])
                 
-                # Convert to list of dictionaries
-                appointments = []
-                for row in rows:
-                    appointment = dict(row)
-                    # Convert datetime objects to ISO strings
-                    if appointment['startTime']:
-                        appointment['startTime'] = appointment['startTime'].isoformat() + 'Z'
-                    if appointment['endTime']:  
-                        appointment['endTime'] = appointment['endTime'].isoformat() + 'Z'
-                    appointments.append(appointment)
+                appointment = {
+                    'appointmentId': row['appointmentId'],
+                    'startTime': row['startTime'].isoformat() + 'Z' if row['startTime'] else None,
+                    'endTime': row['endTime'].isoformat() + 'Z' if row['endTime'] else None,
+                    'status': row['status'],
+                    'notes': row['notes'],
+                    'callTranscript': call_transcript,
+                    'customer': {
+                        'customerId': row['customerId'],
+                        'firstName': row['customerFirstName'],
+                        'lastName': row['customerLastName'],
+                        'customerPhone': row['customerPhone'],
+                        'email': row['customerEmail'],
+                        'language': row['customerLanguage']
+                    },
+                    'service': {
+                        'serviceId': row['serviceId'],
+                        'name': row['serviceName'],
+                        'description': row['serviceDescription'],
+                        'price': str(row['servicePrice']) if row['servicePrice'] else '0.00',
+                        'durationMinutes': row['serviceDurationMinutes']
+                    }
+                }
+                appointments.append(appointment)
+            
+            cursor.close()
                 
                 # Build response
                 response = {
@@ -206,7 +286,7 @@ def search_appointments():
 def health_check():
     """Health check endpoint"""
     try:
-        conn = get_db_connection()
+        conn = get_appointment_db_connection()
         if conn:
             conn.close()
             db_status = "connected"
@@ -224,6 +304,165 @@ def health_check():
             "error": str(e),
             "timestamp": datetime.now().isoformat()
         }), 500
+
+# Management APIs
+
+@app.route('/api/businesses', methods=['GET'])
+def get_businesses():
+    """Get all businesses"""
+    try:
+        conn = get_appointment_db_connection()
+        if not conn:
+            return jsonify({"error": "Database connection failed"}), 500
+            
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM business ORDER BY name")
+        businesses = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({"success": True, "data": businesses})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/services', methods=['GET'])
+def get_services():
+    """Get all services with translations"""
+    business_id = request.args.get('businessId', type=int)
+    language = request.args.get('language', 'en')
+    
+    try:
+        conn = get_appointment_db_connection()
+        if not conn:
+            return jsonify({"error": "Database connection failed"}), 500
+            
+        cursor = conn.cursor(dictionary=True)
+        
+        # Get services with translations
+        query = """
+            SELECT 
+                s.service_id, s.business_id, s.name, s.description,
+                s.duration_minutes, s.price, s.is_active,
+                s.buffer_before_minutes, s.buffer_after_minutes,
+                st.name as translated_name,
+                st.description as translated_description
+            FROM service s
+            LEFT JOIN service_translation st ON s.service_id = st.service_id 
+                AND st.language_code = %s
+            WHERE s.business_id = %s
+            ORDER BY s.name
+        """
+        
+        cursor.execute(query, [language, business_id])
+        services = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({"success": True, "data": services})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/customers', methods=['GET'])
+def get_customers():
+    """Get all customers for a business"""
+    business_id = request.args.get('businessId', type=int)
+    
+    try:
+        conn = get_appointment_db_connection()
+        if not conn:
+            return jsonify({"error": "Database connection failed"}), 500
+            
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT * FROM customer 
+            WHERE business_id = %s 
+            ORDER BY first_name, last_name
+        """, [business_id])
+        customers = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({"success": True, "data": customers})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/business-hours', methods=['GET'])
+def get_business_hours():
+    """Get business hours"""
+    business_id = request.args.get('businessId', type=int)
+    
+    try:
+        conn = get_appointment_db_connection()
+        if not conn:
+            return jsonify({"error": "Database connection failed"}), 500
+            
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT * FROM business_hours 
+            WHERE business_id = %s 
+            ORDER BY day_of_week
+        """, [business_id])
+        hours = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({"success": True, "data": hours})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/translations', methods=['GET'])
+def get_translations():
+    """Get all translations"""
+    language = request.args.get('language', 'en')
+    
+    try:
+        conn = get_appointment_db_connection()
+        if not conn:
+            return jsonify({"error": "Database connection failed"}), 500
+            
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT * FROM translations 
+            WHERE language_code = %s
+            ORDER BY phrase
+        """, [language])
+        translations = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({"success": True, "data": translations})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/business-phones', methods=['GET'])
+def get_business_phones():
+    """Get business phone numbers"""
+    business_id = request.args.get('businessId', type=int)
+    
+    try:
+        conn = get_appointment_db_connection()
+        if not conn:
+            return jsonify({"error": "Database connection failed"}), 500
+            
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT * FROM business_phone 
+            WHERE business_id = %s
+            ORDER BY is_primary DESC, business_phone
+        """, [business_id])
+        phones = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({"success": True, "data": phones})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 @app.route('/api/appointments/demo', methods=['GET'])
 def demo_data():
