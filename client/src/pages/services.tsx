@@ -28,26 +28,32 @@ export default function ServicesPage() {
   const [searchTerm, setSearchTerm] = useState('');
 
   const { data: services, isLoading, error } = useQuery({
-    queryKey: ['/api/services', { businessId: selectedBusiness, language: selectedLanguage }],
+    queryKey: ['external-services', selectedBusiness, selectedLanguage],
     queryFn: async () => {
-      const response = await fetch(`/api/services?businessId=${selectedBusiness}&language=${selectedLanguage}`);
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({
+          business_id: selectedBusiness,
+          language: selectedLanguage
+        })
+      });
       if (!response.ok) throw new Error('Failed to fetch services');
       return response.json();
     },
   });
 
-  const { data: businesses } = useQuery({
-    queryKey: ['/api/businesses'],
-    queryFn: async () => {
-      const response = await fetch('/api/businesses');
-      if (!response.ok) throw new Error('Failed to fetch businesses');
-      return response.json();
-    },
-  });
+  const businesses = [
+    { business_id: 1, name: "Elite Wellness Spa", status: "active" }
+  ];
 
-  const filteredServices = services?.data?.filter((service: Service) => {
+  const filteredServices = services?.services?.filter((service: Service) => {
     const name = service.translated_name || service.name;
-    const description = service.translated_description || service.description;
+    const description = service.translated_description || service.description || '';
     return name.toLowerCase().includes(searchTerm.toLowerCase()) ||
            description.toLowerCase().includes(searchTerm.toLowerCase());
   }) || [];
