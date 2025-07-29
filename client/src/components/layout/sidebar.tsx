@@ -10,7 +10,10 @@ import {
   Users,
   Settings,
   Calendar,
-  Radio
+  Radio,
+  Languages,
+  Briefcase,
+  Clock
 } from "lucide-react";
 
 const navigation = [
@@ -21,6 +24,11 @@ const navigation = [
   { name: "Sentiment Analysis", href: "/sentiment-analysis", icon: Heart },
   { name: "Reports", href: "/reports", icon: FileText },
   { name: "Team Management", href: "/team-management", icon: Users },
+  { name: "Translations", href: "/translations", icon: Languages },
+  { name: "Services", href: "/services", icon: Briefcase },
+  { name: "Business Hours", href: "/business-hours", icon: Clock },
+  { name: "Phone Numbers", href: "/business-phones", icon: Phone },
+  { name: "Customers", href: "/customers", icon: Users },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
@@ -55,7 +63,7 @@ export default function Sidebar() {
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                 )}
-                onClick={() => setLocation(item.href)}
+                onClick={() => setLocation(item.href || "/")}
               >
                 <item.icon className="mr-3 h-4 w-4" />
                 {item.name}
