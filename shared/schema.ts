@@ -46,3 +46,70 @@ export interface ServicesResponse {
   count: number;
   services: Service[];
 }
+
+// Authentication and Business Management Schema
+export interface BusinessAdmin {
+  id: string;
+  businessId: string;
+  email: string;
+  passwordHash: string;
+  adminName: string;
+  adminPhone?: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface BusinessInfo {
+  id: string;
+  name: string;
+  timezone: string;
+  status: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface BusinessPhone {
+  id: string;
+  businessId: string;
+  phoneNumber: string;
+  isActive: boolean;
+  assignedAt: Date;
+  assignedBy?: string;
+}
+
+export interface BusinessNumberRequest {
+  id: string;
+  email: string;
+  message?: string;
+  status: string; // pending, approved, rejected
+  requestedAt: Date;
+  processedAt?: Date;
+  processedBy?: string;
+}
+
+export interface SocialLogin {
+  id: string;
+  adminId: string;
+  provider: string; // google, facebook, apple, etc.
+  providerId: string;
+  email?: string;
+  createdAt: Date;
+}
+
+// Authentication Response Types
+export interface LoginResponse {
+  success: boolean;
+  token: string;
+  admin_id: string;
+  business_id: string;
+  admin_name: string;
+  admin_phone?: string;
+}
+
+export interface RegisterResponse {
+  success: boolean;
+  message: string;
+  admin_id?: string;
+  business_id?: string;
+}

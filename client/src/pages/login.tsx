@@ -1,188 +1,424 @@
-import { useState } from "react";
-import { useLocation } from "wouter";
-import { useAuth } from "@/hooks/use-auth";
+import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Mic } from "lucide-react";
-import { useEffect } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Eye, EyeOff, Phone, Building2, Shield, Chrome } from "lucide-react";
+import { FaGoogle, FaFacebook, FaApple } from "react-icons/fa";
+import { useToast } from "@/hooks/use-toast";
 
-export default function Login() {
-  const [, setLocation] = useLocation();
-  const { user, login, register } = useAuth();
+const loginSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+const registerSchema = z.object({
+  businessName: z.string().min(2, "Business name must be at least 2 characters"),
+  adminName: z.string().min(2, "Admin name must be at least 2 characters"),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string(),
+  adminPhone: z.string().min(10, "Phone number must be at least 10 digits"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+type LoginForm = z.infer<typeof loginSchema>;
+type RegisterForm = z.infer<typeof registerSchema>;
+
+export default function LoginPage() {
+  const [isLogin, setIsLogin] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
+  const { toast } = useToast();
 
-  // Redirect if already authenticated
-  useEffect(() => {
-    if (user) {
-      setLocation("/");
-    }
-  }, [user, setLocation]);
+  const loginForm = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
 
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const registerForm = useForm<RegisterForm>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      businessName: "",
+      adminName: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+      adminPhone: "",
+    },
+  });
+
+  const handleLogin = async (data: LoginForm) => {
     setIsLoading(true);
-    
-    const formData = new FormData(e.currentTarget);
     try {
-      await login({
-        email: formData.get("email") as string,
-        password: formData.get("password") as string,
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
       });
-      setLocation("/");
+
+      if (response.ok) {
+        const result = await response.json();
+        localStorage.setItem('authToken', result.token);
+        localStorage.setItem('businessId', result.business_id);
+        localStorage.setItem('adminId', result.admin_id);
+        
+        toast({
+          title: "Login Successful",
+          description: "Welcome back to your business portal",
+        });
+        
+        // Redirect to dashboard
+        window.location.href = '/dashboard';
+      } else {
+        const error = await response.json();
+        toast({
+          title: "Login Failed",
+          description: error.message || "Invalid credentials",
+          variant: "destructive",
+        });
+      }
     } catch (error) {
-      // Error handling is done in the mutation
+      toast({
+        title: "Error",
+        description: "Network error. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleRegister = async (data: RegisterForm) => {
     setIsLoading(true);
-    
-    const formData = new FormData(e.currentTarget);
     try {
-      await register({
-        email: formData.get("email") as string,
-        password: formData.get("password") as string,
-        firstName: formData.get("firstName") as string,
-        lastName: formData.get("lastName") as string,
-        department: formData.get("department") as string,
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
       });
-      setLocation("/");
+
+      if (response.ok) {
+        toast({
+          title: "Registration Successful",
+          description: "Your account has been created. Please login.",
+        });
+        setIsLogin(true);
+        registerForm.reset();
+      } else {
+        const error = await response.json();
+        toast({
+          title: "Registration Failed",
+          description: error.message || "Failed to create account",
+          variant: "destructive",
+        });
+      }
     } catch (error) {
-      // Error handling is done in the mutation
+      toast({
+        title: "Error",
+        description: "Network error. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSocialLogin = (provider: string) => {
+    window.location.href = `/api/auth/${provider}`;
+  };
+
+  const handleRequestBusinessNumber = async () => {
+    try {
+      const response = await fetch('/api/auth/request-business-number', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: loginForm.getValues('email') || registerForm.getValues('email'),
+          message: "Requesting business phone number assignment"
+        }),
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Request Submitted",
+          description: "Your request for a business number has been submitted. You will be contacted soon.",
+        });
+        setIsRequestDialogOpen(false);
+      } else {
+        toast({
+          title: "Request Failed",
+          description: "Failed to submit request. Please try again.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Network error. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
   return (
-    <div className="min-h-screen gradient-soft flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-2xl border-0 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm">
-        <CardHeader className="text-center">
-          <div className="mx-auto gradient-primary w-16 h-16 rounded-xl flex items-center justify-center mb-4">
-            <Mic className="w-8 h-8 text-white" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+      <Card className="w-full max-w-md shadow-xl">
+        <CardHeader className="space-y-1">
+          <div className="flex items-center justify-center mb-4">
+            <Building2 className="h-8 w-8 text-blue-600 mr-2" />
+            <h1 className="text-2xl font-bold text-gray-900">Elite Wellness</h1>
           </div>
-          <CardTitle className="text-3xl font-bold">Voxxell</CardTitle>
-          <CardDescription className="text-base">
-            AI Voice Insight Platform
+          <CardTitle className="text-2xl text-center">
+            {isLogin ? 'Welcome Back' : 'Create Account'}
+          </CardTitle>
+          <CardDescription className="text-center">
+            {isLogin 
+              ? 'Sign in to your business portal' 
+              : 'Set up your business management account'
+            }
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="login" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Sign In</TabsTrigger>
-              <TabsTrigger value="register">Sign Up</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="login" className="space-y-4">
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder="Enter your email"
-                    required
-                    className="h-11"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    name="password"
-                    type="password"
-                    placeholder="Enter your password"
-                    required
-                    className="h-11"
-                  />
-                </div>
-                <Button 
-                  type="submit" 
-                  className="w-full h-11 gradient-primary hover:opacity-90"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Signing in..." : "Sign In"}
-                </Button>
-              </form>
-              
-              <Separator />
-              
-              <div className="text-center text-sm">
-                <a href="#" className="text-primary hover:underline">
-                  Forgot your password?
-                </a>
+
+        <CardContent className="space-y-4">
+          {/* Social Login Buttons */}
+          <div className="space-y-2">
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => handleSocialLogin('google')}
+            >
+              <FaGoogle className="w-4 h-4 mr-2" />
+              Continue with Google
+            </Button>
+            <div className="flex space-x-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => handleSocialLogin('facebook')}
+              >
+                <FaFacebook className="w-4 h-4 mr-2" />
+                Facebook
+              </Button>
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => handleSocialLogin('apple')}
+              >
+                <FaApple className="w-4 h-4 mr-2" />
+                Apple
+              </Button>
+            </div>
+          </div>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <Separator className="w-full" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground">Or continue with email</span>
+            </div>
+          </div>
+
+          {/* Login Form */}
+          {isLogin ? (
+            <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="admin@business.com"
+                  {...loginForm.register('email')}
+                  className={loginForm.formState.errors.email ? 'border-red-500' : ''}
+                />
+                {loginForm.formState.errors.email && (
+                  <p className="text-sm text-red-500">{loginForm.formState.errors.email.message}</p>
+                )}
               </div>
-            </TabsContent>
-            
-            <TabsContent value="register" className="space-y-4">
-              <form onSubmit={handleRegister} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="firstName">First Name</Label>
-                    <Input
-                      id="firstName"
-                      name="firstName"
-                      placeholder="John"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="lastName">Last Name</Label>
-                    <Input
-                      id="lastName"
-                      name="lastName"
-                      placeholder="Smith"
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder="john@company.com"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
                   <Input
                     id="password"
-                    name="password"
-                    type="password"
-                    placeholder="Create a password"
-                    required
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    {...loginForm.register('password')}
+                    className={loginForm.formState.errors.password ? 'border-red-500' : ''}
                   />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
                 </div>
+                {loginForm.formState.errors.password && (
+                  <p className="text-sm text-red-500">{loginForm.formState.errors.password.message}</p>
+                )}
+              </div>
+
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? 'Signing In...' : 'Sign In'}
+              </Button>
+            </form>
+          ) : (
+            /* Register Form */
+            <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="department">Department</Label>
+                  <Label htmlFor="businessName">Business Name</Label>
                   <Input
-                    id="department"
-                    name="department"
-                    placeholder="Customer Support"
+                    id="businessName"
+                    placeholder="Elite Wellness Spa"
+                    {...registerForm.register('businessName')}
+                    className={registerForm.formState.errors.businessName ? 'border-red-500' : ''}
                   />
+                  {registerForm.formState.errors.businessName && (
+                    <p className="text-sm text-red-500">{registerForm.formState.errors.businessName.message}</p>
+                  )}
                 </div>
-                <Button 
-                  type="submit" 
-                  className="w-full gradient-primary hover:opacity-90"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Creating account..." : "Create Account"}
+
+                <div className="space-y-2">
+                  <Label htmlFor="adminName">Admin Name</Label>
+                  <Input
+                    id="adminName"
+                    placeholder="John Smith"
+                    {...registerForm.register('adminName')}
+                    className={registerForm.formState.errors.adminName ? 'border-red-500' : ''}
+                  />
+                  {registerForm.formState.errors.adminName && (
+                    <p className="text-sm text-red-500">{registerForm.formState.errors.adminName.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="registerEmail">Email</Label>
+                <Input
+                  id="registerEmail"
+                  type="email"
+                  placeholder="admin@business.com"
+                  {...registerForm.register('email')}
+                  className={registerForm.formState.errors.email ? 'border-red-500' : ''}
+                />
+                {registerForm.formState.errors.email && (
+                  <p className="text-sm text-red-500">{registerForm.formState.errors.email.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="adminPhone">Admin Phone</Label>
+                <Input
+                  id="adminPhone"
+                  type="tel"
+                  placeholder="+1 (555) 123-4567"
+                  {...registerForm.register('adminPhone')}
+                  className={registerForm.formState.errors.adminPhone ? 'border-red-500' : ''}
+                />
+                {registerForm.formState.errors.adminPhone && (
+                  <p className="text-sm text-red-500">{registerForm.formState.errors.adminPhone.message}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="registerPassword">Password</Label>
+                  <Input
+                    id="registerPassword"
+                    type="password"
+                    placeholder="Min. 8 characters"
+                    {...registerForm.register('password')}
+                    className={registerForm.formState.errors.password ? 'border-red-500' : ''}
+                  />
+                  {registerForm.formState.errors.password && (
+                    <p className="text-sm text-red-500">{registerForm.formState.errors.password.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">Confirm Password</Label>
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="Confirm password"
+                    {...registerForm.register('confirmPassword')}
+                    className={registerForm.formState.errors.confirmPassword ? 'border-red-500' : ''}
+                  />
+                  {registerForm.formState.errors.confirmPassword && (
+                    <p className="text-sm text-red-500">{registerForm.formState.errors.confirmPassword.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? 'Creating Account...' : 'Create Account'}
+              </Button>
+            </form>
+          )}
+
+          {/* Request Business Number Dialog */}
+          <Dialog open={isRequestDialogOpen} onOpenChange={setIsRequestDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="w-full">
+                <Phone className="w-4 h-4 mr-2" />
+                Request Business Number
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Request Business Phone Number</DialogTitle>
+                <DialogDescription>
+                  Submit a request to have a business phone number assigned to your account.
+                  Our team will contact you within 24 hours to set up your business line.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <Alert>
+                  <Shield className="h-4 w-4" />
+                  <AlertDescription>
+                    Business phone numbers are assigned by our admin team to ensure security and proper verification.
+                    This process includes identity verification and business documentation review.
+                  </AlertDescription>
+                </Alert>
+                <Button onClick={handleRequestBusinessNumber} className="w-full">
+                  Submit Request
                 </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
+              </div>
+            </DialogContent>
+          </Dialog>
         </CardContent>
+
+        <CardFooter>
+          <div className="w-full text-center">
+            <Button
+              variant="link"
+              onClick={() => setIsLogin(!isLogin)}
+              className="text-sm"
+            >
+              {isLogin 
+                ? "Don't have an account? Sign up" 
+                : "Already have an account? Sign in"
+              }
+            </Button>
+          </div>
+        </CardFooter>
       </Card>
     </div>
   );

@@ -10,12 +10,14 @@ Preferred communication style: Simple, everyday language.
 
 ## System Architecture
 
-### Frontend-Only Architecture
+### Multi-Tenant Business Management Architecture
 - **Framework**: React with TypeScript and Vite for build tooling
 - **UI Library**: shadcn/ui components built on top of Radix UI primitives
 - **Styling**: Tailwind CSS with custom CSS variables for theming
 - **State Management**: TanStack Query (React Query) for server state management
 - **Routing**: Wouter for lightweight client-side routing
+- **Authentication**: Secure login with JWT tokens, social login (Google, Facebook, Apple)
+- **Multi-Tenancy**: Business_id shared across all screens after admin authentication
 - **API Integration**: Direct HTTP requests to external appointment management APIs
 
 ### External API Integration
@@ -25,21 +27,24 @@ Preferred communication style: Simple, everyday language.
 - **No Backend**: All backend functionality handled by external services
 
 ### Key Design Decisions
-- **Frontend-First Approach**: The application prioritizes frontend functionality with external API integration rather than building a full backend
-- **Demo Mode**: Authentication system includes demo credentials for immediate access
+- **Multi-Tenant Architecture**: Each business admin has access to their business data via business_id sharing
+- **Secure Authentication**: JWT-based authentication with social login integration (Google, Facebook, Apple)
+- **Business Phone Management**: Admins can manage their personal phone and business-assigned phone numbers
+- **Request-Based Business Numbers**: First-time users can request business phone number assignment
 - **Component-Based Architecture**: Heavy use of reusable UI components from shadcn/ui
 - **Type Safety**: Full TypeScript implementation across frontend and shared schemas
 
 ## Key Components
 
 ### Core Features
-1. **Dashboard**: Real-time metrics display for appointments, customers, and services
-2. **Calendar View**: Multi-view calendar (day/week/month) for appointment management
-3. **Customer Management**: CRUD operations for customer data with language preferences
-4. **Service Management**: Business service catalog with pricing and duration
-5. **Business Configuration**: Hours, phone numbers, and operational settings
-6. **Call Analytics**: Voice analytics, sentiment analysis, and call insights
-7. **Translation Management**: Multi-language support for customer communications
+1. **Authentication System**: Secure login with email/password and social providers
+2. **Multi-Tenant Dashboard**: Business-specific metrics and data display
+3. **Business Phone Management**: Admin phone settings and business phone assignment
+4. **Service Management**: CRUD operations with translation support for multiple languages
+5. **Customer Management**: Business-specific customer data with language preferences
+6. **Calendar View**: Multi-view calendar (day/week/month) for appointment management
+7. **Call Analytics**: Voice analytics, sentiment analysis, and call insights
+8. **Translation Management**: Multi-language support for customer communications
 
 ### UI Components
 - **Layout System**: Sidebar navigation with responsive header
