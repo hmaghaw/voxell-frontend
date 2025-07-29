@@ -174,8 +174,9 @@ export function CalendarView() {
               </div>
               <div className="space-y-1">
                 {dayAppointments.slice(0, 3).map((apt: CalendarAppointment) => (
-                  <div key={apt.appointmentId} className="text-xs p-1 bg-blue-100 rounded text-blue-800 truncate">
-                    {format(parseISO(apt.startTime), "h:mm a")} {getCustomerName(apt)}
+                  <div key={apt.appointmentId} className="text-xs p-1 bg-blue-100 rounded text-blue-800">
+                    <div className="font-medium">{format(parseISO(apt.startTime), "h:mm a")} {getCustomerName(apt)}</div>
+                    <div className="text-blue-600 truncate">{getServiceName(apt)}</div>
                   </div>
                 ))}
                 {dayAppointments.length > 3 && (
@@ -227,8 +228,9 @@ export function CalendarView() {
               </div>
               <div className="space-y-1">
                 {dayAppointments.slice(0, 2).map((apt: CalendarAppointment) => (
-                  <div key={apt.appointmentId} className="text-xs p-1 bg-blue-100 rounded text-blue-800 truncate">
-                    {format(parseISO(apt.startTime), "h:mm")}
+                  <div key={apt.appointmentId} className="text-xs p-1 bg-blue-100 rounded text-blue-800">
+                    <div className="font-medium">{format(parseISO(apt.startTime), "h:mm")} {getCustomerName(apt)}</div>
+                    <div className="text-blue-600 truncate">{getServiceName(apt)}</div>
                   </div>
                 ))}
                 {dayAppointments.length > 2 && (
