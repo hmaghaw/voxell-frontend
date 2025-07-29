@@ -6,10 +6,10 @@ services:
     container_name: appointment_mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_ROOT_PASSWORD: password
       MYSQL_DATABASE: appointment_db
-      MYSQL_USER: appointment_user
-      MYSQL_PASSWORD: appointment_pass
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
     ports:
       - "3306:3306"
     volumes:
