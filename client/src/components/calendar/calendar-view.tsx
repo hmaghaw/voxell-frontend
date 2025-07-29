@@ -46,7 +46,10 @@ export function CalendarView() {
   const [viewType, setViewType] = useState<ViewType>("week");
 
   const { data: appointments = [] } = useQuery({
-    queryKey: ["/api/calendar/appointments"],
+    queryKey: ["/api/calendar/appointments", { 
+      start: format(currentDate, 'yyyy-MM-dd'),
+      businessId: 1 
+    }],
   });
 
   const getCustomerName = (appointment: CalendarAppointment) => {

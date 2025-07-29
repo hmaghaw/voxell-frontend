@@ -269,6 +269,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Calendar route - get appointments for date range with relations
   app.get("/api/calendar/appointments", async (req, res) => {
     try {
+      const { start, businessId } = req.query;
+      console.log('Calendar API called with:', { start, businessId });
+      
       // Get appointments with customer and service details
       const appointmentsWithDetails = await db.select({
         appointmentId: appointment.appointmentId,
