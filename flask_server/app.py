@@ -247,9 +247,9 @@ def search_appointments():
                 appointments.append(appointment)
             
             cursor.close()
-                
-                # Build response
-                response = {
+            
+            # Build response
+            response = {
                     "success": True,
                     "data": appointments,
                     "metadata": {
@@ -265,9 +265,9 @@ def search_appointments():
                             "serviceId": service_id
                         }
                     }
-                }
-                
-                return jsonify(response), 200
+            }
+            
+            return jsonify(response), 200
                 
         finally:
             conn.close()
