@@ -1,0 +1,135 @@
+*Complete Prompt for Voxxell - AI Voice Insight Platform with API Integration:**
+
+"Create a modern, full-featured business intelligence platform called 'Voxxell - AI Voice Insight' for analyzing voice data and customer interactions. This should be a complete SaaS application with authentication and real-time data from APIs.
+
+**1. Authentication System:**
+- Clean login page with soft purple/lavender gradient background
+- Centered white card with professional "Sign In" form
+- Include: email, password fields, blue "Sign In" button, forgot password and sign up links
+- Sign up page with company registration fields
+- Implement secure authentication with Supabase
+- Protected routes that redirect to login if not authenticated
+
+**2. Dashboard Application Layout:**
+- Modern sidebar navigation with Voxxell logo and menu items:
+  - Dashboard (overview)
+  - Voice Analytics
+  - Call Insights  
+  - Sentiment Analysis
+  - Reports
+  - Team Management
+  - Settings
+- Top header with search bar, notifications bell, and user profile dropdown
+- Responsive design that works on desktop, tablet, and mobile
+
+**3. Dashboard Pages & API Integration:**
+
+**Main Dashboard (Overview):**
+- KPI cards showing real-time metrics from APIs:
+  - Total calls analyzed today/this week
+  - Average sentiment score
+  - Call resolution rate percentage
+  - Customer satisfaction trending
+- Live charts updating with API data:
+  - Call volume over time (line chart)
+  - Sentiment distribution (pie chart)
+  - Top keywords/topics (word cloud or bar chart)
+- Recent activity feed from API calls
+
+**Voice Analytics Page:**
+- Real-time voice processing metrics from APIs
+- Audio waveform visualizations
+- Speech-to-text accuracy rates
+- Voice emotion detection results
+- Interactive filters for date ranges, departments, agents
+
+**Call Insights Dashboard:**
+- Call duration analytics from telephony APIs
+- Peak hours heatmap
+- Geographic call distribution map
+- Agent performance leaderboards
+- Call outcome categorization charts
+
+**Sentiment Analysis Center:**
+- Real-time sentiment monitoring from voice analysis APIs
+- Sentiment trends over time
+- Negative sentiment alerts and notifications
+- Customer mood indicators and patterns
+- Detailed sentiment breakdowns by conversation topics
+
+**Reports Section:**
+- Downloadable PDF/CSV reports generated from API data
+- Scheduled report automation
+- Custom report builder with drag-drop widgets
+- Historical data comparisons
+- Executive summary dashboards
+
+**Team Management:**
+- User roles and permissions
+- Team performance analytics from API data
+- Individual agent scorecards
+- Training recommendations based on analysis
+
+**4. Technical Implementation:**
+
+**API Integration Strategy:**
+- Supabase Edge Functions to securely call external APIs:
+  - Voice analysis APIs (speech-to-text, sentiment analysis)
+  - Telephony APIs (call data, recordings)
+  - CRM integration APIs
+  - Analytics and reporting APIs
+- Database tables to cache API responses for performance
+- Real-time subscriptions for live dashboard updates
+- Error handling and retry logic for API failures
+
+**Frontend Components:**
+- Interactive charts using Recharts or similar
+- Data tables with advanced filtering, sorting, pagination
+- Real-time updating components with live data
+- Loading skeletons and error states
+- Toast notifications for API status updates
+- Modal dialogs for detailed data views
+
+**5. Design System:**
+- **Colors:** 
+  - Primary: Purple gradient (#6366f1 to #8b5cf6)
+  - Secondary: Blue accent (#3b82f6)
+  - Background: Light gray (#f8fafc)
+  - Cards: White with subtle shadows
+  - Success: #10b981, Warning: #f59e0b, Error: #ef4444
+- **Typography:** Modern, clean fonts with proper hierarchy
+- **Components:** Use shadcn/ui for consistency
+- **Animations:** Smooth transitions and micro-interactions
+
+**6. Data Flow Architecture:**
+- Supabase Edge Functions fetch data from external APIs
+- API responses stored in Supabase database tables
+- Frontend components subscribe to real-time database changes
+- Caching strategy for frequently accessed data
+- Background jobs for periodic API data updates
+
+**7. Security & Performance:**
+- All API keys stored securely in Supabase secrets
+- Rate limiting for API calls
+- Data validation and sanitization
+- Optimized queries and indexing
+- Image optimization and lazy loading
+- Progressive web app features
+
+**8. Mock Data Structure (for demonstration):**
+Include realistic sample data for:
+- Call records with timestamps, duration, sentiment scores
+- Voice analysis results with keywords and emotions
+- User profiles and team hierarchies
+- Historical trends and patterns
+- Geographic and demographic data
+
+**9. Advanced Features:**
+- Dark/light mode toggle
+- Advanced filtering and search across all data
+- Export functionality for charts and reports
+- Bookmark important insights
+- Collaborative features (notes, sharing)
+- Mobile-responsive design with touch-friendly interactions
+
+Make this look like a professional enterprise SaaS platform that companies like Salesforce, Zoom, or Microsoft would create - polished, feature-rich, and built for scale. The entire application should feel cohesive with consistent branding and smooth user experience throughout."
