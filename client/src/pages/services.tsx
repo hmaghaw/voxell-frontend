@@ -12,7 +12,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Edit, Trash2, Clock, DollarSign, Users } from "lucide-react";
+import { Plus, Edit, Trash2, Clock, DollarSign, Users, Languages } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 
@@ -25,6 +25,8 @@ export default function ServicesPage() {
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [translateService, setTranslateService] = useState<Service | null>(null);
+  const [isTranslateDialogOpen, setIsTranslateDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const { data: services, isLoading, error } = useQuery({
@@ -132,6 +134,11 @@ export default function ServicesPage() {
   const handleAddService = () => {
     setEditingService(null);
     setIsAddDialogOpen(true);
+  };
+
+  const handleTranslateService = (service: Service) => {
+    setTranslateService(service);
+    setIsTranslateDialogOpen(true);
   };
 
   const filteredServices = services?.services?.filter((service: Service) => {
@@ -299,12 +306,15 @@ export default function ServicesPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center gap-1 justify-end">
-                          <Button variant="ghost" size="sm" onClick={() => handleEditService(service)}>
+                          <Button variant="ghost" size="sm" onClick={() => handleTranslateService(service)} title="Translate Service">
+                            <Languages className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => handleEditService(service)} title="Edit Service">
                             <Edit className="w-4 h-4" />
                           </Button>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
+                              <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700" title="Delete Service">
                                 <Trash2 className="w-4 h-4" />
                               </Button>
                             </AlertDialogTrigger>
@@ -409,6 +419,14 @@ export default function ServicesPage() {
         businessId={selectedBusiness}
         onSave={(serviceData) => upsertServiceMutation.mutate(serviceData)}
         isLoading={upsertServiceMutation.isPending}
+      />
+
+      {/* Translate Service Dialog */}
+      <TranslateDialog
+        open={isTranslateDialogOpen}
+        onOpenChange={setIsTranslateDialogOpen}
+        service={translateService}
+        businessId={selectedBusiness}
       />
     </div>
   );
@@ -591,3 +609,195 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
     </Dialog>
   );
 }
+
+// Translate Dialog Component
+interface TranslateDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  service: Service | null;
+  businessId: number;
+}
+
+const TranslateDialog = ({ open, onOpenChange, service, businessId }: TranslateDialogProps) => {
+  const [targetLanguage, setTargetLanguage] = useState('ar');
+  const [translatedName, setTranslatedName] = useState('');
+  const [translatedDescription, setTranslatedDescription] = useState('');
+  const [isTranslating, setIsTranslating] = useState(false);
+  const { toast } = useToast();
+
+  const translateMutation = useMutation({
+    mutationFn: async (data: { service_id: number; language: string; translated_name: string; translated_description: string }) => {
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services/translate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) throw new Error('Failed to save translation');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['external-services'] });
+      toast({
+        title: "Success",
+        description: "Translation saved successfully",
+      });
+      onOpenChange(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to save translation: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleTranslate = async () => {
+    if (!service) return;
+    
+    setIsTranslating(true);
+    try {
+      // Auto-translate using a simple API call or use existing translations
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services/auto-translate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({
+          service_id: service.service_id,
+          target_language: targetLanguage,
+          name: service.name,
+          description: service.description
+        })
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        setTranslatedName(result.translated_name || '');
+        setTranslatedDescription(result.translated_description || '');
+      }
+    } catch (error) {
+      console.error('Auto-translate failed:', error);
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  const handleSaveTranslation = () => {
+    if (!service) return;
+    
+    translateMutation.mutate({
+      service_id: service.service_id,
+      language: targetLanguage,
+      translated_name: translatedName,
+      translated_description: translatedDescription
+    });
+  };
+
+  // Reset form when service changes
+  React.useEffect(() => {
+    if (service) {
+      setTranslatedName('');
+      setTranslatedDescription('');
+      setTargetLanguage('ar');
+    }
+  }, [service]);
+
+  if (!service) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Translate Service: {service.name}</DialogTitle>
+          <DialogDescription>
+            Translate this service to different languages for better customer experience.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="target_language" className="text-right">
+              Target Language
+            </Label>
+            <Select value={targetLanguage} onValueChange={setTargetLanguage}>
+              <SelectTrigger className="col-span-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ar">🇸🇦 Arabic</SelectItem>
+                <SelectItem value="fr">🇫🇷 French</SelectItem>
+                <SelectItem value="zh">🇨🇳 Chinese</SelectItem>
+                <SelectItem value="es">🇪🇸 Spanish</SelectItem>
+                <SelectItem value="de">🇩🇪 German</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="border-t pt-4">
+            <div className="mb-4">
+              <Label className="text-sm font-medium">Original Name:</Label>
+              <p className="text-sm text-muted-foreground mt-1">{service.name}</p>
+            </div>
+            <div className="mb-4">
+              <Label className="text-sm font-medium">Original Description:</Label>
+              <p className="text-sm text-muted-foreground mt-1">{service.description}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="translated_name" className="text-right">
+              Translated Name
+            </Label>
+            <Input
+              id="translated_name"
+              value={translatedName}
+              onChange={(e) => setTranslatedName(e.target.value)}
+              className="col-span-3"
+              placeholder="Enter translated name"
+            />
+          </div>
+          
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="translated_description" className="text-right">
+              Translated Description
+            </Label>
+            <Textarea
+              id="translated_description"
+              value={translatedDescription}
+              onChange={(e) => setTranslatedDescription(e.target.value)}
+              className="col-span-3"
+              placeholder="Enter translated description"
+            />
+          </div>
+
+          <div className="flex justify-center">
+            <Button 
+              variant="outline" 
+              onClick={handleTranslate}
+              disabled={isTranslating}
+            >
+              {isTranslating ? 'Auto-translating...' : 'Auto-Translate'}
+            </Button>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleSaveTranslation} 
+            disabled={translateMutation.isPending || !translatedName.trim()}
+          >
+            {translateMutation.isPending ? 'Saving...' : 'Save Translation'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
