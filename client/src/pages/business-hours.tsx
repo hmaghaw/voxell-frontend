@@ -33,7 +33,7 @@ export default function BusinessHoursPage() {
   const { data: businessHours, isLoading, error } = useQuery({
     queryKey: ['/api/business-hours', { businessId: selectedBusiness }],
     queryFn: async () => {
-      const response = await fetch(`/api/business-hours?businessId=${selectedBusiness}`);
+      const response = await fetch(`http://localhost:8000/api/business-hours?businessId=${selectedBusiness}`);
       if (!response.ok) throw new Error('Failed to fetch business hours');
       return response.json();
     },
@@ -42,7 +42,7 @@ export default function BusinessHoursPage() {
   const { data: businesses } = useQuery({
     queryKey: ['/api/businesses'],
     queryFn: async () => {
-      const response = await fetch('/api/businesses');
+      const response = await fetch('http://localhost:8000/api/businesses');
       if (!response.ok) throw new Error('Failed to fetch businesses');
       return response.json();
     },

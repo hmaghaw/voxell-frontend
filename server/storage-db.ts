@@ -4,11 +4,15 @@ import {
   type Service, type InsertService,
   type Appointment, type InsertAppointment,
   type BusinessHours, type InsertBusinessHours,
+  type BusinessPhone, type InsertBusinessPhone,
+  type Translation, type InsertTranslation,
   business,
   customer,
   service,
   appointment,
-  businessHours
+  businessHours,
+  businessPhone,
+  translations
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";

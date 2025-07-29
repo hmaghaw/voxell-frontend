@@ -70,6 +70,15 @@ export const businessHours = pgTable("business_hours", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const translations = pgTable("translations", {
+  translationId: serial("translation_id").primaryKey(),
+  phrase: varchar("phrase", { length: 255 }).notNull(),
+  languageCode: varchar("language_code", { length: 10 }).notNull(),
+  translatedPhrase: text("translated_phrase").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const appointment = pgTable("appointment", {
   appointmentId: serial("appointment_id").primaryKey(),
   businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
@@ -91,15 +100,6 @@ export const businessAdminPhone = pgTable("business_admin_phone", {
   businessId: integer("business_id").notNull().references(() => business.businessId, { onDelete: "cascade" }),
   adminPhone: varchar("admin_phone", { length: 20 }).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const translations = pgTable("translations", {
-  translationId: integer("translation_id").primaryKey(),
-  phrase: varchar("phrase", { length: 255 }).notNull(),
-  languageCode: varchar("language_code", { length: 10 }).notNull(),
-  translatedPhrase: text("translated_phrase").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const serviceTranslation = pgTable("service_translation", {
@@ -182,6 +182,17 @@ export const insertBusinessHoursSchema = createInsertSchema(businessHours).omit(
   updatedAt: true,
 });
 
+export const insertTranslationSchema = createInsertSchema(translations).omit({
+  translationId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertBusinessPhoneSchema = createInsertSchema(businessPhone).omit({
+  businessPhoneId: true,
+  createdAt: true,
+});
+
 // Export types
 export type Business = typeof business.$inferSelect;
 export type InsertBusiness = z.infer<typeof insertBusinessSchema>;
@@ -193,3 +204,7 @@ export type Appointment = typeof appointment.$inferSelect;
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
 export type BusinessHours = typeof businessHours.$inferSelect;
 export type InsertBusinessHours = z.infer<typeof insertBusinessHoursSchema>;
+export type BusinessPhone = typeof businessPhone.$inferSelect;
+export type InsertBusinessPhone = z.infer<typeof insertBusinessPhoneSchema>;
+export type Translation = typeof translations.$inferSelect;
+export type InsertTranslation = z.infer<typeof insertTranslationSchema>;
