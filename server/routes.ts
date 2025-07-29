@@ -270,14 +270,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // External API proxy - fetch appointments from external service
   app.get("/api/external/appointments", async (req, res) => {
     try {
-      const { start, businessId } = req.query;
-      console.log('External API called with:', { start, businessId });
+      const { startDate, endDate, businessId, viewType } = req.query;
+      console.log('External API called with:', { startDate, endDate, businessId, viewType });
       
       // Call external API
       const externalUrl = 'https://coffeehome.ca/api/appointments/search';
       const params = new URLSearchParams({
-        start: start as string || format(new Date(), 'yyyy-MM-dd'),
-        businessId: businessId as string || '1'
+        startDate: startDate as string || format(new Date(), 'yyyy-MM-dd'),
+        endDate: endDate as string || format(new Date(), 'yyyy-MM-dd'),
+        businessId: businessId as string || '1',
+        viewType: viewType as string || 'week'
       });
       
       console.log(`Calling external API: ${externalUrl}?${params}`);

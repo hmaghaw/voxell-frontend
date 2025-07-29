@@ -45,17 +45,45 @@ export function CalendarView() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewType, setViewType] = useState<ViewType>("week");
 
+  // Calculate date range based on view type
+  const getDateRange = () => {
+    if (viewType === "day") {
+      return {
+        startDate: format(currentDate, 'yyyy-MM-dd'),
+        endDate: format(currentDate, 'yyyy-MM-dd')
+      };
+    } else if (viewType === "week") {
+      const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
+      const weekEnd = endOfWeek(currentDate, { weekStartsOn: 1 });
+      return {
+        startDate: format(weekStart, 'yyyy-MM-dd'),
+        endDate: format(weekEnd, 'yyyy-MM-dd')
+      };
+    } else {
+      const monthStart = startOfMonth(currentDate);
+      const monthEnd = endOfMonth(currentDate);
+      return {
+        startDate: format(monthStart, 'yyyy-MM-dd'),
+        endDate: format(monthEnd, 'yyyy-MM-dd')
+      };
+    }
+  };
+
+  const dateRange = getDateRange();
+
   const { data: apiResponse = [] } = useQuery({
     queryKey: ["/api/external/appointments", { 
-      start: format(currentDate, 'yyyy-MM-dd'),
-      businessId: 1 
+      startDate: dateRange.startDate,
+      endDate: dateRange.endDate,
+      businessId: 1,
+      viewType: viewType
     }],
   });
 
   // Handle both external API format and fallback format
   const appointments = Array.isArray(apiResponse) 
     ? apiResponse 
-    : (apiResponse?.data || []);
+    : ((apiResponse as any)?.data || []);
 
   const getCustomerName = (appointment: CalendarAppointment) => {
     return `${appointment.customer.firstName} ${appointment.customer.lastName}`.trim() || appointment.customer.customerPhone;
@@ -75,7 +103,7 @@ export function CalendarView() {
     }
   };
 
-  const getDateRange = () => {
+  const getDisplayDates = () => {
     if (viewType === "day") {
       return [currentDate];
     } else if (viewType === "week") {
@@ -164,7 +192,7 @@ export function CalendarView() {
   };
 
   const renderWeekView = () => {
-    const weekDays = getDateRange();
+    const weekDays = getDisplayDates();
     
     return (
       <div className="grid grid-cols-7 gap-2">
@@ -201,7 +229,7 @@ export function CalendarView() {
   };
 
   const renderMonthView = () => {
-    const monthDays = getDateRange();
+    const monthDays = getDisplayDates();
     const startDate = startOfMonth(currentDate);
     const endDate = endOfMonth(currentDate);
     
