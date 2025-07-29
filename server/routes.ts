@@ -1,10 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage-db";
-import { db } from "./db";
+import { mysqlStorage } from "./mysql-storage";
+import { testMySQLConnection } from "./mysql-db";
 import { format } from "date-fns";
-import { appointment, customer, service } from "@shared/schema";
-import { eq } from "drizzle-orm";
 import { 
   insertBusinessSchema, 
   insertCustomerSchema, 
@@ -14,6 +12,9 @@ import {
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Test MySQL connection on startup
+  await testMySQLConnection();
+  
   // For demo purposes, we'll use business ID 1 as the default business
   const DEFAULT_BUSINESS_ID = 1;
 
