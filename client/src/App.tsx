@@ -23,6 +23,7 @@ import Customers from "@/pages/customers";
 import DatabaseBrowser from "@/pages/database-browser";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import NotFound from "@/pages/not-found";
+import AuthCallback from "@/pages/auth-callback";
 
 function Router() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -74,6 +75,7 @@ function Router() {
           <Login onLoginSuccess={() => setIsAuthenticated(true)} />
         )}
       </Route>
+      <Route path="/auth/:provider/callback" component={AuthCallback} />
       <Route path="/" nest>
         {!isAuthenticated ? (
           <Redirect to="/login" />

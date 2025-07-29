@@ -11,6 +11,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Eye, EyeOff, Phone, Building2, Shield, Chrome } from "lucide-react";
 import { FaGoogle, FaFacebook, FaApple } from "react-icons/fa";
+import { 
+  handleGoogleLogin, 
+  handleFacebookLogin, 
+  handleAppleLogin,
+  isSocialAuthConfigured 
+} from "@/lib/socialAuth";
 import { useToast } from "@/hooks/use-toast";
 
 const loginSchema = z.object({
@@ -43,6 +49,9 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
   const { toast } = useToast();
+
+  // Check social auth configuration
+  const socialAuthConfig = isSocialAuthConfigured();
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -147,8 +156,31 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
     }
   };
 
-  const handleSocialLogin = (provider: string) => {
-    window.location.href = `/api/auth/${provider}`;
+  // Social login handlers
+  const handleSocialLogin = async (provider: 'google' | 'facebook' | 'apple') => {
+    try {
+      setIsLoading(true);
+      
+      switch (provider) {
+        case 'google':
+          await handleGoogleLogin();
+          break;
+        case 'facebook':
+          await handleFacebookLogin();
+          break;
+        case 'apple':
+          await handleAppleLogin();
+          break;
+      }
+    } catch (error) {
+      toast({
+        title: "Social Login Error",
+        description: `Failed to initiate ${provider} login. Please try again.`,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleRequestBusinessNumber = async () => {
@@ -210,29 +242,46 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
               variant="outline"
               className="w-full"
               onClick={() => handleSocialLogin('google')}
+              disabled={isLoading || !socialAuthConfig.google}
             >
               <FaGoogle className="w-4 h-4 mr-2" />
               Continue with Google
+              {!socialAuthConfig.google && <span className="text-xs ml-2">(Configure)</span>}
             </Button>
             <div className="flex space-x-2">
               <Button
                 variant="outline"
                 className="flex-1"
                 onClick={() => handleSocialLogin('facebook')}
+                disabled={isLoading || !socialAuthConfig.facebook}
               >
                 <FaFacebook className="w-4 h-4 mr-2" />
                 Facebook
+                {!socialAuthConfig.facebook && <span className="text-xs">(Config)</span>}
               </Button>
               <Button
                 variant="outline"
                 className="flex-1"
                 onClick={() => handleSocialLogin('apple')}
+                disabled={isLoading || !socialAuthConfig.apple}
               >
                 <FaApple className="w-4 h-4 mr-2" />
                 Apple
+                {!socialAuthConfig.apple && <span className="text-xs">(Config)</span>}
               </Button>
             </div>
           </div>
+
+          {/* Social Auth Configuration Notice */}
+          {(!socialAuthConfig.google || !socialAuthConfig.facebook || !socialAuthConfig.apple) && (
+            <Alert>
+              <Shield className="h-4 w-4" />
+              <AlertDescription>
+                To enable social login, configure your OAuth credentials in the environment variables. 
+                See .env.example for required settings.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
