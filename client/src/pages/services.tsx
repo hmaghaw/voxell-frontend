@@ -1,12 +1,19 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Plus, Edit, Trash2, Clock, DollarSign, Users } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
 
 import { Service, ServicesResponse } from "@shared/schema";
 
@@ -14,6 +21,10 @@ export default function ServicesPage() {
   const [selectedBusiness, setSelectedBusiness] = useState(1);
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const [searchTerm, setSearchTerm] = useState('');
+  const [editingService, setEditingService] = useState<Service | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const { toast } = useToast();
 
   const { data: services, isLoading, error } = useQuery({
     queryKey: ['external-services', selectedBusiness, selectedLanguage],
@@ -38,6 +49,85 @@ export default function ServicesPage() {
   const businesses = [
     { business_id: 1, name: "Elite Wellness Spa", status: "active" }
   ];
+
+  // Delete service mutation
+  const deleteServiceMutation = useMutation({
+    mutationFn: async (serviceId: number) => {
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({ service_id: serviceId })
+      });
+      if (!response.ok) throw new Error('Failed to delete service');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['external-services'] });
+      toast({
+        title: "Success",
+        description: "Service deleted successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete service: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Upsert service mutation (for both add and edit)
+  const upsertServiceMutation = useMutation({
+    mutationFn: async (serviceData: Partial<Service>) => {
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services/upsert', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify(serviceData)
+      });
+      if (!response.ok) throw new Error('Failed to save service');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['external-services'] });
+      setIsAddDialogOpen(false);
+      setIsEditDialogOpen(false);
+      setEditingService(null);
+      toast({
+        title: "Success",
+        description: "Service saved successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to save service: " + error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteService = (serviceId: number) => {
+    deleteServiceMutation.mutate(serviceId);
+  };
+
+  const handleEditService = (service: Service) => {
+    setEditingService(service);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleAddService = () => {
+    setEditingService(null);
+    setIsAddDialogOpen(true);
+  };
 
   const filteredServices = services?.services?.filter((service: Service) => {
     const name = service.translated_name || service.name;
@@ -83,7 +173,7 @@ export default function ServicesPage() {
             Manage services, pricing, and translations for your business
           </p>
         </div>
-        <Button className="flex items-center gap-2">
+        <Button onClick={handleAddService} className="flex items-center gap-2">
           <Plus className="w-4 h-4" />
           Add Service
         </Button>
@@ -110,7 +200,7 @@ export default function ServicesPage() {
                 <SelectValue placeholder="Select business" />
               </SelectTrigger>
               <SelectContent>
-                {businesses?.data?.map((business: any) => (
+                {businesses?.map((business: any) => (
                   <SelectItem key={business.business_id} value={business.business_id.toString()}>
                     {business.name}
                   </SelectItem>
@@ -198,18 +288,39 @@ export default function ServicesPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={service.is_active ? "default" : "secondary"}>
-                          {service.is_active ? "Active" : "Inactive"}
+                        <Badge variant="default">
+                          Active
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center gap-1 justify-end">
-                          <Button variant="ghost" size="sm">
+                          <Button variant="ghost" size="sm" onClick={() => handleEditService(service)}>
                             <Edit className="w-4 h-4" />
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete Service</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to delete "{service.name}"? This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDeleteService(service.service_id)}
+                                  className="bg-red-600 hover:bg-red-700"
+                                >
+                                  Delete
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -228,7 +339,7 @@ export default function ServicesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total Services</p>
-                <p className="text-2xl font-bold">{services?.data?.length || 0}</p>
+                <p className="text-2xl font-bold">{services?.services?.length || 0}</p>
               </div>
               <Users className="w-8 h-8 text-muted-foreground" />
             </div>
@@ -240,7 +351,7 @@ export default function ServicesPage() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Active Services</p>
                 <p className="text-2xl font-bold">
-                  {services?.data?.filter((s: Service) => s.is_active).length || 0}
+                  {services?.services?.length || 0}
                 </p>
               </div>
               <Badge className="w-8 h-8 text-muted-foreground" />
@@ -253,7 +364,7 @@ export default function ServicesPage() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Avg Duration</p>
                 <p className="text-2xl font-bold">
-                  {services?.data?.length ? Math.round(services.data.reduce((acc: number, s: Service) => acc + s.duration_minutes, 0) / services.data.length) : 0}m
+                  {services?.services?.length ? Math.round(services.services.reduce((acc: number, s: Service) => acc + s.duration_minutes, 0) / services.services.length) : 0}m
                 </p>
               </div>
               <Clock className="w-8 h-8 text-muted-foreground" />
@@ -266,7 +377,7 @@ export default function ServicesPage() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Avg Price</p>
                 <p className="text-2xl font-bold">
-                  ${services?.data?.length ? Math.round(services.data.reduce((acc: number, s: Service) => acc + s.price, 0) / services.data.length) : 0}
+                  ${services?.services?.length ? Math.round(services.services.reduce((acc: number, s: Service) => acc + s.price, 0) / services.services.length) : 0}
                 </p>
               </div>
               <DollarSign className="w-8 h-8 text-muted-foreground" />
@@ -274,6 +385,175 @@ export default function ServicesPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Add Service Dialog */}
+      <ServiceDialog
+        open={isAddDialogOpen}
+        onOpenChange={setIsAddDialogOpen}
+        service={null}
+        businessId={selectedBusiness}
+        onSave={(serviceData) => upsertServiceMutation.mutate(serviceData)}
+        isLoading={upsertServiceMutation.isPending}
+      />
+
+      {/* Edit Service Dialog */}
+      <ServiceDialog
+        open={isEditDialogOpen}
+        onOpenChange={setIsEditDialogOpen}
+        service={editingService}
+        businessId={selectedBusiness}
+        onSave={(serviceData) => upsertServiceMutation.mutate(serviceData)}
+        isLoading={upsertServiceMutation.isPending}
+      />
     </div>
+  );
+}
+
+// Service Dialog Component
+interface ServiceDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  service: Service | null;
+  businessId: number;
+  onSave: (serviceData: Partial<Service>) => void;
+  isLoading: boolean;
+}
+
+function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoading }: ServiceDialogProps) {
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    duration_minutes: 30,
+    price: 0,
+    buffer_before_minutes: 5,
+    buffer_after_minutes: 5,
+  });
+
+  // Update form data when service changes
+  React.useEffect(() => {
+    if (service) {
+      setFormData({
+        name: service.name || '',
+        description: service.description || '',
+        duration_minutes: service.duration_minutes || 30,
+        price: service.price || 0,
+        buffer_before_minutes: service.buffer_before_minutes || 5,
+        buffer_after_minutes: service.buffer_after_minutes || 5,
+      });
+    } else {
+      setFormData({
+        name: '',
+        description: '',
+        duration_minutes: 30,
+        price: 0,
+        buffer_before_minutes: 5,
+        buffer_after_minutes: 5,
+      });
+    }
+  }, [service]);
+
+  const handleSave = () => {
+    const serviceData = {
+      ...formData,
+      business_id: businessId,
+      ...(service && { service_id: service.service_id }),
+    };
+    onSave(serviceData);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>{service ? 'Edit Service' : 'Add New Service'}</DialogTitle>
+          <DialogDescription>
+            {service ? 'Update the service details below.' : 'Create a new service for your business.'}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="name" className="text-right">
+              Name
+            </Label>
+            <Input
+              id="name"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className="col-span-3"
+              placeholder="Service name"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="description" className="text-right">
+              Description
+            </Label>
+            <Textarea
+              id="description"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              className="col-span-3"
+              placeholder="Service description"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="duration" className="text-right">
+              Duration (min)
+            </Label>
+            <Input
+              id="duration"
+              type="number"
+              value={formData.duration_minutes}
+              onChange={(e) => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })}
+              className="col-span-3"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="price" className="text-right">
+              Price ($)
+            </Label>
+            <Input
+              id="price"
+              type="number"
+              step="0.01"
+              value={formData.price}
+              onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
+              className="col-span-3"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="buffer_before" className="text-right">
+              Buffer Before (min)
+            </Label>
+            <Input
+              id="buffer_before"
+              type="number"
+              value={formData.buffer_before_minutes}
+              onChange={(e) => setFormData({ ...formData, buffer_before_minutes: parseInt(e.target.value) || 0 })}
+              className="col-span-3"
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="buffer_after" className="text-right">
+              Buffer After (min)
+            </Label>
+            <Input
+              id="buffer_after"
+              type="number"
+              value={formData.buffer_after_minutes}
+              onChange={(e) => setFormData({ ...formData, buffer_after_minutes: parseInt(e.target.value) || 0 })}
+              className="col-span-3"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave} disabled={isLoading || !formData.name.trim()}>
+            {isLoading ? 'Saving...' : service ? 'Update Service' : 'Create Service'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
