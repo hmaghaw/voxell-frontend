@@ -461,13 +461,19 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
 
   const handleSave = () => {
     const serviceData: any = {
-      ...formData,
-      business_id: businessId,
+      name: formData.name.trim(),
+      description: formData.description.trim(),
+      duration_minutes: Number(formData.duration_minutes),
+      price: Number(formData.price),
+      buffer_before_minutes: Number(formData.buffer_before_minutes),
+      buffer_after_minutes: Number(formData.buffer_after_minutes),
+      is_active: Boolean(formData.is_active),
+      business_id: Number(businessId),
     };
     
     // For updates, include service_id. For new services, omit it.
     if (service && service.service_id) {
-      serviceData.service_id = service.service_id;
+      serviceData.service_id = Number(service.service_id);
     }
     
     onSave(serviceData);
@@ -515,7 +521,7 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
               id="duration"
               type="number"
               value={formData.duration_minutes}
-              onChange={(e) => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })}
+              onChange={(e) => setFormData({ ...formData, duration_minutes: Number(e.target.value) || 0 })}
               className="col-span-3"
             />
           </div>
@@ -528,7 +534,7 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
               type="number"
               step="0.01"
               value={formData.price}
-              onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
+              onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) || 0 })}
               className="col-span-3"
             />
           </div>
@@ -540,7 +546,7 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
               id="buffer_before"
               type="number"
               value={formData.buffer_before_minutes}
-              onChange={(e) => setFormData({ ...formData, buffer_before_minutes: parseInt(e.target.value) || 0 })}
+              onChange={(e) => setFormData({ ...formData, buffer_before_minutes: Number(e.target.value) || 0 })}
               className="col-span-3"
             />
           </div>
@@ -552,7 +558,7 @@ function ServiceDialog({ open, onOpenChange, service, businessId, onSave, isLoad
               id="buffer_after"
               type="number"
               value={formData.buffer_after_minutes}
-              onChange={(e) => setFormData({ ...formData, buffer_after_minutes: parseInt(e.target.value) || 0 })}
+              onChange={(e) => setFormData({ ...formData, buffer_after_minutes: Number(e.target.value) || 0 })}
               className="col-span-3"
             />
           </div>
