@@ -19,7 +19,13 @@ import { queryClient } from "@/lib/queryClient";
 import { Service, ServicesResponse } from "@shared/schema";
 
 export default function ServicesPage() {
-  const [selectedBusiness, setSelectedBusiness] = useState(1);
+  // Get business_id from logged-in user's localStorage
+  const getBusinessId = () => {
+    const storedBusinessId = localStorage.getItem('business_id');
+    return storedBusinessId ? parseInt(storedBusinessId) : 1; // fallback to 1 if not found
+  };
+
+  const [selectedBusiness, setSelectedBusiness] = useState(getBusinessId());
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const [searchTerm, setSearchTerm] = useState('');
   const [editingService, setEditingService] = useState<Service | null>(null);
@@ -30,7 +36,7 @@ export default function ServicesPage() {
   const { toast } = useToast();
 
   const { data: services, isLoading, error } = useQuery({
-    queryKey: ['external-services', selectedBusiness, selectedLanguage],
+    queryKey: ['external-services', getBusinessId(), selectedLanguage],
     queryFn: async () => {
       const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services', {
         method: 'POST',
@@ -40,7 +46,7 @@ export default function ServicesPage() {
           'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
-          business_id: selectedBusiness,
+          business_id: getBusinessId(),
           language: selectedLanguage,
           all: true
         })
@@ -50,9 +56,16 @@ export default function ServicesPage() {
     },
   });
 
-  const businesses = [
-    { business_id: 1, name: "Elite Wellness Spa", status: "active" }
-  ];
+  // Get business info from localStorage
+  const getBusinessInfo = () => {
+    const businessName = localStorage.getItem('businessName') || 'Elite Wellness Spa';
+    const businessId = getBusinessId();
+    return [
+      { business_id: businessId, name: businessName, status: "active" }
+    ];
+  };
+
+  const businesses = getBusinessInfo();
 
   // Delete service mutation
   const deleteServiceMutation = useMutation({
@@ -207,9 +220,9 @@ export default function ServicesPage() {
                 className="max-w-sm"
               />
             </div>
-            <Select value={selectedBusiness.toString()} onValueChange={(value) => setSelectedBusiness(parseInt(value))}>
+            <Select value={getBusinessId().toString()} disabled>
               <SelectTrigger className="w-48">
-                <SelectValue placeholder="Select business" />
+                <SelectValue placeholder="Your business" />
               </SelectTrigger>
               <SelectContent>
                 {businesses?.map((business: any) => (
@@ -406,7 +419,7 @@ export default function ServicesPage() {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         service={null}
-        businessId={selectedBusiness}
+        businessId={getBusinessId()}
         onSave={(serviceData) => upsertServiceMutation.mutate(serviceData)}
         isLoading={upsertServiceMutation.isPending}
       />
@@ -416,7 +429,7 @@ export default function ServicesPage() {
         open={isEditDialogOpen}
         onOpenChange={setIsEditDialogOpen}
         service={editingService}
-        businessId={selectedBusiness}
+        businessId={getBusinessId()}
         onSave={(serviceData) => upsertServiceMutation.mutate(serviceData)}
         isLoading={upsertServiceMutation.isPending}
       />
@@ -426,7 +439,7 @@ export default function ServicesPage() {
         open={isTranslateDialogOpen}
         onOpenChange={setIsTranslateDialogOpen}
         service={translateService}
-        businessId={selectedBusiness}
+        businessId={getBusinessId()}
       />
     </div>
   );
