@@ -45,15 +45,15 @@ const getCurrentDomain = () => {
 const socialConfig: SocialAuthConfig = {
   google: {
     clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || 'your-google-client-id',
-    redirectUri: 'https://coffeehome.ca/auth/callback/google'
+    redirectUri: `${getCurrentDomain()}/auth/callback/google`
   },
   facebook: {
     appId: import.meta.env.VITE_FACEBOOK_APP_ID || 'your-facebook-app-id',
-    redirectUri: 'https://coffeehome.ca/auth/callback/facebook'
+    redirectUri: `${getCurrentDomain()}/auth/callback/facebook`
   },
   apple: {
     clientId: import.meta.env.VITE_APPLE_CLIENT_ID || 'your-apple-client-id',
-    redirectUri: 'https://coffeehome.ca/auth/callback/apple'
+    redirectUri: `${getCurrentDomain()}/auth/callback/apple`
   }
 };
 

@@ -12,7 +12,7 @@ interface OAuthSetupGuideProps {
 
 export default function OAuthSetupGuide({ isOpen, onClose }: OAuthSetupGuideProps) {
   const { toast } = useToast();
-  const currentDomain = 'https://coffeehome.ca';
+  const currentDomain = window.location.origin;
   const redirectUri = `${currentDomain}/auth/callback/google`;
 
   const copyToClipboard = (text: string) => {
@@ -92,7 +92,7 @@ export default function OAuthSetupGuide({ isOpen, onClose }: OAuthSetupGuideProp
                 </Button>
               </div>
               <div className="mt-2 text-sm text-muted-foreground">
-                <strong>Note:</strong> You're using the custom domain coffeehome.ca for OAuth callbacks.
+                <strong>Note:</strong> Using your current Replit domain for testing. Update to coffeehome.ca for production.
               </div>
             </div>
 
