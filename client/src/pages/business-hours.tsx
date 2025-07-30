@@ -51,6 +51,8 @@ export default function BusinessHoursPage() {
     queryFn: async () => {
       if (!businessId) throw new Error('Business ID not found');
       
+      console.log('Fetching business hours for business_id:', businessId);
+      
       const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/working-hours', {
         method: 'POST',
         headers: { 
@@ -58,12 +60,19 @@ export default function BusinessHoursPage() {
           'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
-          business_id: businessId
+          business_id: parseInt(businessId)
         }),
       });
       
-      if (!response.ok) throw new Error('Failed to fetch business hours');
-      return response.json();
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API Error:', response.status, errorText);
+        throw new Error(`Failed to fetch business hours: ${response.status} ${errorText}`);
+      }
+      
+      const data = await response.json();
+      console.log('Business hours data:', data);
+      return data;
     },
     enabled: !!businessId,
   });
@@ -115,7 +124,7 @@ export default function BusinessHoursPage() {
   };
 
   const getHoursForDay = (dayId: number): BusinessHours | undefined => {
-    return businessHours?.data?.find((hours: BusinessHours) => hours.day_number === dayId);
+    return businessHours?.working_hours?.find((hours: BusinessHours) => hours.day_number === dayId);
   };
 
   const handleEditHour = (hour: BusinessHours) => {
@@ -154,6 +163,9 @@ export default function BusinessHoursPage() {
           <CardContent className="pt-6">
             <div className="text-center text-red-600">
               Business ID not found. Please log in again.
+              <div className="mt-2 text-sm">
+                Debug: businessId = {String(businessId)}
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -177,7 +189,10 @@ export default function BusinessHoursPage() {
         <Card>
           <CardContent className="pt-6">
             <div className="text-center text-red-600">
-              Error loading business hours: {error.message}
+              Error loading business hours: {(error as Error).message}
+              <div className="mt-2 text-sm">
+                Debug: businessId = {String(businessId)}
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -208,7 +223,12 @@ export default function BusinessHoursPage() {
       <Card>
         <CardHeader>
           <CardTitle>Current Business</CardTitle>
-          <CardDescription>Managing operating hours for Business ID: {businessId}</CardDescription>
+          <CardDescription>
+            Managing operating hours for Business ID: {businessId}
+            {isLoading && <span className="ml-2 text-blue-600">Loading...</span>}
+            {businessHours && <span className="ml-2 text-green-600">✓ Data loaded ({businessHours.working_hours?.length || 0} days)</span>}
+            {error && <span className="ml-2 text-red-600">✗ Error loading data</span>}
+          </CardDescription>
         </CardHeader>
       </Card>
 
@@ -237,7 +257,7 @@ export default function BusinessHoursPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {businessHours?.data?.map((hours: BusinessHours) => {
+                {businessHours?.working_hours?.map((hours: BusinessHours) => {
                   const isOpen = !hours.is_closed;
                   const totalHours = isOpen && hours.open_time && hours.close_time ?
                     (() => {
@@ -304,7 +324,7 @@ export default function BusinessHoursPage() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Open Days</p>
                 <p className="text-2xl font-bold">
-                  {businessHours?.data?.filter((h: BusinessHours) => !h.is_closed).length || 0} / {businessHours?.data?.length || 7}
+                  {businessHours?.working_hours?.filter((h: BusinessHours) => !h.is_closed).length || 0} / {businessHours?.working_hours?.length || 7}
                 </p>
               </div>
               <Calendar className="w-8 h-8 text-muted-foreground" />
@@ -317,7 +337,7 @@ export default function BusinessHoursPage() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Weekly Hours</p>
                 <p className="text-2xl font-bold">
-                  {businessHours?.data?.reduce((total: number, h: BusinessHours) => {
+                  {businessHours?.working_hours?.reduce((total: number, h: BusinessHours) => {
                     if (h.is_closed || !h.open_time || !h.close_time) return total;
                     const open = new Date(`2000-01-01T${h.open_time}`);
                     const close = new Date(`2000-01-01T${h.close_time}`);
@@ -336,7 +356,7 @@ export default function BusinessHoursPage() {
                 <p className="text-sm font-medium text-muted-foreground">Earliest Open</p>
                 <p className="text-2xl font-bold">
                   {(() => {
-                    const openTimes = businessHours?.data?.filter((h: BusinessHours) => !h.is_closed && h.open_time) || [];
+                    const openTimes = businessHours?.working_hours?.filter((h: BusinessHours) => !h.is_closed && h.open_time) || [];
                     if (openTimes.length === 0) return '-';
                     const earliest = openTimes.reduce((min: string, h: BusinessHours) => 
                       h.open_time! < min ? h.open_time! : min, openTimes[0].open_time!);
@@ -355,7 +375,7 @@ export default function BusinessHoursPage() {
                 <p className="text-sm font-medium text-muted-foreground">Latest Close</p>
                 <p className="text-2xl font-bold">
                   {(() => {
-                    const closeTimes = businessHours?.data?.filter((h: BusinessHours) => !h.is_closed && h.close_time) || [];
+                    const closeTimes = businessHours?.working_hours?.filter((h: BusinessHours) => !h.is_closed && h.close_time) || [];
                     if (closeTimes.length === 0) return '-';
                     const latest = closeTimes.reduce((max: string, h: BusinessHours) => 
                       h.close_time! > max ? h.close_time! : max, closeTimes[0].close_time!);
