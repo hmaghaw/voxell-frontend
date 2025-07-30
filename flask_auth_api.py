@@ -245,11 +245,11 @@ def social_callback():
             }), 400
         
         if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
-            logger.error("Google OAuth credentials not configured")
+            logger.error(f"Google OAuth credentials not configured - CLIENT_ID: {'SET' if GOOGLE_CLIENT_ID else 'MISSING'}, CLIENT_SECRET: {'SET' if GOOGLE_CLIENT_SECRET else 'MISSING'}")
             return jsonify({
                 'success': False,
                 'error': 'oauth_not_configured',
-                'message': 'Google OAuth not properly configured on server'
+                'message': 'Google OAuth credentials not configured on server. Please set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.'
             }), 500
         
         # Exchange code for Google access token
