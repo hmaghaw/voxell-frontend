@@ -76,6 +76,7 @@ function Router() {
         )}
       </Route>
       <Route path="/auth/:provider/callback" component={AuthCallback} />
+      <Route path="/auth/callback/:provider" component={AuthCallback} />
       <Route path="/" nest>
         {!isAuthenticated ? (
           <Redirect to="/login" />

@@ -12,8 +12,8 @@ interface OAuthSetupGuideProps {
 
 export default function OAuthSetupGuide({ isOpen, onClose }: OAuthSetupGuideProps) {
   const { toast } = useToast();
-  const currentDomain = window.location.origin;
-  const redirectUri = `${currentDomain}/auth/google/callback`;
+  const currentDomain = 'https://coffeehome.ca';
+  const redirectUri = `${currentDomain}/auth/callback/google`;
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -90,6 +90,9 @@ export default function OAuthSetupGuide({ isOpen, onClose }: OAuthSetupGuideProp
                 >
                   <Copy className="h-4 w-4" />
                 </Button>
+              </div>
+              <div className="mt-2 text-sm text-muted-foreground">
+                <strong>Note:</strong> You're using the custom domain coffeehome.ca for OAuth callbacks.
               </div>
             </div>
 

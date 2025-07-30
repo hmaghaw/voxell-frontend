@@ -16,14 +16,27 @@ export interface SocialAuthConfig {
 
 // Get the current domain dynamically
 const getCurrentDomain = () => {
+  // Check if we have a custom domain configured
+  const customDomain = import.meta.env.VITE_CUSTOM_DOMAIN;
+  if (customDomain) {
+    return customDomain.startsWith('http') ? customDomain : `https://${customDomain}`;
+  }
+  
+  // For custom domains like coffeehome.ca
+  if (window.location.hostname === 'coffeehome.ca') {
+    return 'https://coffeehome.ca';
+  }
+  
   // For Replit, use the standard Replit domain format
   if (window.location.hostname.includes('replit.app') || window.location.hostname.includes('replit.dev')) {
     return window.location.origin;
   }
+  
   // For local development
   if (window.location.hostname === 'localhost') {
     return window.location.origin;
   }
+  
   // Default to current origin
   return window.location.origin;
 };
@@ -32,15 +45,15 @@ const getCurrentDomain = () => {
 const socialConfig: SocialAuthConfig = {
   google: {
     clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || 'your-google-client-id',
-    redirectUri: `${getCurrentDomain()}/auth/google/callback`
+    redirectUri: 'https://coffeehome.ca/auth/callback/google'
   },
   facebook: {
     appId: import.meta.env.VITE_FACEBOOK_APP_ID || 'your-facebook-app-id',
-    redirectUri: `${getCurrentDomain()}/auth/facebook/callback`
+    redirectUri: 'https://coffeehome.ca/auth/callback/facebook'
   },
   apple: {
     clientId: import.meta.env.VITE_APPLE_CLIENT_ID || 'your-apple-client-id',
-    redirectUri: `${getCurrentDomain()}/auth/apple/callback`
+    redirectUri: 'https://coffeehome.ca/auth/callback/apple'
   }
 };
 

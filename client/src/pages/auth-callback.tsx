@@ -19,7 +19,9 @@ export default function AuthCallback() {
         const code = urlParams.get('code');
         const state = urlParams.get('state');
         const error = urlParams.get('error');
-        const provider = window.location.pathname.split('/')[2]; // Extract provider from path
+        // Extract provider from path - handles both /auth/google/callback and /auth/callback/google
+        const pathParts = window.location.pathname.split('/');
+        const provider = pathParts[2] === 'callback' ? pathParts[3] : pathParts[2];
 
         if (error) {
           throw new Error(`Authentication error: ${error}`);
