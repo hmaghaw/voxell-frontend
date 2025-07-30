@@ -51,6 +51,11 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
   const [isSetupGuideOpen, setIsSetupGuideOpen] = useState(false);
+  const [errorDialog, setErrorDialog] = useState<{open: boolean, title: string, message: string}>({
+    open: false,
+    title: '',
+    message: ''
+  });
   const { toast } = useToast();
 
   // Check social auth configuration
@@ -222,11 +227,39 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           success: signupResult.success
         });
         
-        toast({
-          title: "Registration Failed",
-          description: `${signupResult.message || "Unable to create account"} (Error: ${signupResult.error || response.status})`,
-          variant: "destructive",
-        });
+        // Show specific error dialogs for certain error types
+        if (signupResult.error === 'user_exists') {
+          setErrorDialog({
+            open: true,
+            title: "Account Already Exists",
+            message: "An account with this email address already exists. Would you like to sign in instead?"
+          });
+        } else if (signupResult.error === 'business_exists') {
+          setErrorDialog({
+            open: true,
+            title: "Business Already Registered",
+            message: "This business name is already registered in our system. Please contact support if you believe this is an error."
+          });
+        } else if (signupResult.error === 'missing_fields') {
+          setErrorDialog({
+            open: true,
+            title: "Missing Information",
+            message: "Please fill in all required fields to create your account."
+          });
+        } else if (signupResult.error === 'weak_password') {
+          setErrorDialog({
+            open: true,
+            title: "Password Requirements",
+            message: "Your password must be at least 8 characters long and include letters, numbers, and special characters."
+          });
+        } else {
+          // Generic error toast for other errors
+          toast({
+            title: "Registration Failed",
+            description: `${signupResult.message || "Unable to create account"} (Error: ${signupResult.error || response.status})`,
+            variant: "destructive",
+          });
+        }
       }
     } catch (error) {
       console.error('❌ Signup error:', error);
@@ -543,6 +576,41 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           isOpen={isSetupGuideOpen} 
           onClose={() => setIsSetupGuideOpen(false)} 
         />
+
+        {/* Error Dialog */}
+        <Dialog open={errorDialog.open} onOpenChange={(open) => setErrorDialog(prev => ({...prev, open}))}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-red-500" />
+                {errorDialog.title}
+              </DialogTitle>
+              <DialogDescription className="text-left pt-2">
+                {errorDialog.message}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-col gap-3 pt-4">
+              {errorDialog.title === "Account Already Exists" && (
+                <Button 
+                  onClick={() => {
+                    setErrorDialog({open: false, title: '', message: ''});
+                    setIsLogin(true);
+                  }}
+                  className="w-full"
+                >
+                  Sign In Instead
+                </Button>
+              )}
+              <Button 
+                variant="outline" 
+                onClick={() => setErrorDialog({open: false, title: '', message: ''})}
+                className="w-full"
+              >
+                {errorDialog.title === "Account Already Exists" ? "Try Different Email" : "Got It"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <CardFooter>
           <div className="w-full text-center">
