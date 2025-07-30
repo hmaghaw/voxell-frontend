@@ -17,6 +17,7 @@ import {
   handleAppleLogin,
   isSocialAuthConfigured 
 } from "@/lib/socialAuth";
+import { authenticateSecurely, storeAuthData } from "@/lib/secureAuth";
 import OAuthSetupGuide from "@/components/ui/oauth-setup-guide";
 import { useToast } from "@/hooks/use-toast";
 
@@ -78,44 +79,44 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const handleLogin = async (data: LoginForm) => {
     setIsLoading(true);
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+      // Use secure authentication with external API integration
+      const authResult = await authenticateSecurely({
+        email: data.email,
+        password: data.password,
+        business_id: '1' // Elite Wellness Spa business ID
       });
 
-      if (response.ok) {
-        const result = await response.json();
-        localStorage.setItem('authToken', result.token);
-        localStorage.setItem('businessId', result.business_id);
-        localStorage.setItem('adminId', result.admin_id);
-        localStorage.setItem('adminName', result.admin_name);
-        if (result.admin_phone) {
-          localStorage.setItem('adminPhone', result.admin_phone);
-        }
+      if (authResult.success && authResult.token) {
+        // Store authentication data securely (no passwords stored)
+        storeAuthData(authResult);
         
         toast({
           title: "Login Successful",
-          description: "Welcome back to your business portal",
+          description: `Welcome back, ${authResult.admin?.name || 'Admin'}!`,
         });
+        
+        // Trigger authentication state refresh
+        window.dispatchEvent(new Event('storage'));
         
         // Call the success callback to update auth state
         onLoginSuccess?.();
         
         // Redirect to dashboard
-        window.location.href = '/';
+        setTimeout(() => {
+          window.location.href = '/';
+        }, 500);
       } else {
-        const error = await response.json();
         toast({
           title: "Login Failed",
-          description: error.message || "Invalid credentials",
+          description: authResult.error || "Invalid email or password",
           variant: "destructive",
         });
       }
     } catch (error) {
+      console.error('Login error:', error);
       toast({
         title: "Error",
-        description: "Network error. Please try again.",
+        description: "Unable to connect to authentication service. Please try again.",
         variant: "destructive",
       });
     } finally {
