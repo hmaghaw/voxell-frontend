@@ -9,16 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeOff, Phone, Building2, Shield, Chrome } from "lucide-react";
-import { FaGoogle, FaFacebook, FaApple } from "react-icons/fa";
-import { 
-  handleGoogleLogin, 
-  handleFacebookLogin, 
-  handleAppleLogin,
-  isSocialAuthConfigured 
-} from "@/lib/socialAuth";
+import { Eye, EyeOff, Building2 } from "lucide-react";
 import { authenticateSecurely, storeAuthData } from "@/lib/secureAuth";
-import OAuthSetupGuide from "@/components/ui/oauth-setup-guide";
 import { useToast } from "@/hooks/use-toast";
 
 const loginSchema = z.object({
@@ -49,17 +41,13 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
-  const [isSetupGuideOpen, setIsSetupGuideOpen] = useState(false);
+
   const [errorDialog, setErrorDialog] = useState<{open: boolean, title: string, message: string}>({
     open: false,
     title: '',
     message: ''
   });
   const { toast } = useToast();
-
-  // Check social auth configuration
-  const socialAuthConfig = isSocialAuthConfigured();
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -272,77 +260,9 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
     }
   };
 
-  // Social login handlers
-  const handleSocialLogin = async (provider: 'google' | 'facebook' | 'apple') => {
-    try {
-      setIsLoading(true);
-      
-      switch (provider) {
-        case 'google':
-          await handleGoogleLogin();
-          break;
-        case 'facebook':
-          await handleFacebookLogin();
-          break;
-        case 'apple':
-          await handleAppleLogin();
-          break;
-      }
-    } catch (error) {
-      console.error('Social login error:', error);
-      
-      // Show setup guide for Google if there's any error
-      if (provider === 'google') {
-        setIsSetupGuideOpen(true);
-        toast({
-          title: "OAuth Configuration Required",
-          description: "Google OAuth needs to be configured. Click 'Setup Guide' for instructions.",
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Social Login Error",
-          description: `Failed to initiate ${provider} login. Please try again.`,
-          variant: "destructive",
-        });
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
-  const handleRequestBusinessNumber = async () => {
-    try {
-      const response = await fetch('/api/auth/request-business-number', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: loginForm.getValues('email') || registerForm.getValues('email'),
-          message: "Requesting business phone number assignment"
-        }),
-      });
 
-      if (response.ok) {
-        toast({
-          title: "Request Submitted",
-          description: "Your request for a business number has been submitted. You will be contacted soon.",
-        });
-        setIsRequestDialogOpen(false);
-      } else {
-        toast({
-          title: "Request Failed",
-          description: "Failed to submit request. Please try again.",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Network error. Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
+
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
@@ -364,67 +284,6 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {/* Social Login Buttons */}
-          <div className="space-y-2">
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => handleSocialLogin('google')}
-              disabled={isLoading || !socialAuthConfig.google}
-            >
-              <FaGoogle className="w-4 h-4 mr-2" />
-              Continue with Google
-              {!socialAuthConfig.google && <span className="text-xs ml-2">(Configure)</span>}
-            </Button>
-            <div className="flex space-x-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => handleSocialLogin('facebook')}
-                disabled={isLoading || !socialAuthConfig.facebook}
-              >
-                <FaFacebook className="w-4 h-4 mr-2" />
-                Facebook
-                {!socialAuthConfig.facebook && <span className="text-xs">(Config)</span>}
-              </Button>
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => handleSocialLogin('apple')}
-                disabled={isLoading || !socialAuthConfig.apple}
-              >
-                <FaApple className="w-4 h-4 mr-2" />
-                Apple
-                {!socialAuthConfig.apple && <span className="text-xs">(Config)</span>}
-              </Button>
-            </div>
-          </div>
-
-          {/* Social Auth Configuration Notice */}
-          {(!socialAuthConfig.google || !socialAuthConfig.facebook || !socialAuthConfig.apple) && (
-            <Alert>
-              <Shield className="h-4 w-4" />
-              <AlertDescription>
-                To enable social login, configure your OAuth credentials in the environment variables. 
-                <Button 
-                  variant="link" 
-                  className="h-auto p-0 ml-1" 
-                  onClick={() => setIsSetupGuideOpen(true)}
-                >
-                  Setup Guide
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <Separator className="w-full" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">Or continue with email</span>
-            </div>
-          </div>
 
           {/* Login Form */}
           {isLogin ? (
@@ -570,18 +429,13 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           {/* Note: Request Business Number moved to after login in Business Phones page */}
         </CardContent>
 
-        {/* OAuth Setup Guide */}
-        <OAuthSetupGuide 
-          isOpen={isSetupGuideOpen} 
-          onClose={() => setIsSetupGuideOpen(false)} 
-        />
+
 
         {/* Error Dialog */}
         <Dialog open={errorDialog.open} onOpenChange={(open) => setErrorDialog(prev => ({...prev, open}))}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-red-500" />
+              <DialogTitle>
                 {errorDialog.title}
               </DialogTitle>
               <DialogDescription className="text-left pt-2">
@@ -613,16 +467,17 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
         <CardFooter>
           <div className="w-full text-center">
-            <Button
-              variant="link"
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-sm"
-            >
-              {isLogin 
-                ? "Don't have an account? Sign up" 
-                : "Already have an account? Sign in"
-              }
-            </Button>
+            <p className="text-sm text-muted-foreground">
+              {isLogin ? "Don't have an account?" : "Already have an account?"}
+              {' '}
+              <Button
+                variant="link"
+                className="h-auto p-0 font-medium"
+                onClick={() => setIsLogin(!isLogin)}
+              >
+                {isLogin ? 'Sign up' : 'Sign in'}
+              </Button>
+            </p>
           </div>
         </CardFooter>
       </Card>
