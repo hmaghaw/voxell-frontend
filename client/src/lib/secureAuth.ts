@@ -28,18 +28,20 @@ export interface AuthResponse {
 // Primary authentication method - connects to your business API
 export const authenticateSecurely = async (credentials: SecureLoginData): Promise<AuthResponse> => {
   try {
-    // Attempt to authenticate with your external business management API
-    const response = await fetch('https://your-spa-api.com/admin/authenticate', {
+    // Connect to your Flask authentication API
+    const response = await fetch('https://your-flask-api.com/api/auth/login', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-Domain': window.location.hostname,
+        'User-Agent': 'EliteWellnessSpa/1.0'
       },
       body: JSON.stringify({
         email: credentials.email,
         password: credentials.password,
+        business_id: credentials.business_id || '1',
         business_type: 'wellness_spa',
-        business_id: credentials.business_id || '1'
+        client_type: 'spa_admin_portal'
       })
     });
 
