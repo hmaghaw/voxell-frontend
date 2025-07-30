@@ -188,9 +188,11 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       } else {
         const error = await response.json();
         console.error('❌ Signup failed:', error);
+        console.error('❌ Response status:', response.status);
+        console.error('❌ Response headers:', response.headers);
         toast({
           title: "Registration Failed",
-          description: error.message || "Failed to create account",
+          description: error.message || `Failed to create account (${response.status})`,
           variant: "destructive",
         });
       }

@@ -407,12 +407,24 @@ def create_social_user(social_data, provider):
         logger.error(f"Create social user error: {e}")
         return None
 
-@app.route('/api/auth/signup', methods=['POST'])
+@app.route('/api/auth/signup', methods=['POST', 'OPTIONS'])
 def signup():
     """User registration endpoint"""
+    # Handle preflight request
+    if request.method == 'OPTIONS':
+        return '', 200
+        
     try:
         data = request.get_json()
-        logger.info(f"Signup request received: {data.get('email', 'no email')}")
+        logger.info(f"Signup request received: {data}")
+        
+        if not data:
+            logger.error("No JSON data received")
+            return jsonify({
+                'success': False,
+                'error': 'no_data',
+                'message': 'No data received'
+            }), 400
         
         # Extract and validate signup data
         business_name = data.get('businessName')
@@ -420,6 +432,8 @@ def signup():
         email = data.get('email')
         password = data.get('password')
         admin_phone = data.get('adminPhone')
+        
+        logger.info(f"Parsed data - Email: {email}, Business: {business_name}, Admin: {admin_name}")
         
         # Validate required fields
         if not all([business_name, admin_name, email, password]):
@@ -448,6 +462,7 @@ def signup():
             }), 400
         
         # Check if user already exists
+        logger.info(f"Checking if user exists: {email}")
         existing_user = execute_query(
             "SELECT id FROM users WHERE email = %s", 
             (email,), 
@@ -455,6 +470,7 @@ def signup():
         )
         
         if existing_user:
+            logger.info(f"User already exists: {email}")
             return jsonify({
                 'success': False,
                 'error': 'user_exists',
@@ -463,11 +479,13 @@ def signup():
         
         # Create new business (auto-generate ID)
         business_id = f"biz_{secrets.token_hex(8)}"
+        logger.info(f"Creating business: {business_name} with ID: {business_id}")
+        
         business_insert = """
         INSERT INTO business (id, name, type, timezone, status, created_at)
         VALUES (%s, %s, %s, %s, %s, %s)
         """
-        execute_query(business_insert, (
+        business_result = execute_query(business_insert, (
             business_id,
             business_name,
             'wellness_spa',
@@ -475,6 +493,14 @@ def signup():
             'active',
             datetime.datetime.utcnow()
         ))
+        
+        if business_result is None:
+            logger.error("Failed to create business")
+            return jsonify({
+                'success': False,
+                'error': 'business_creation_failed',
+                'message': 'Failed to create business'
+            }), 500
         
         # Create new user account
         user_id = f"user_{secrets.token_hex(8)}"
@@ -548,10 +574,12 @@ def signup():
         
     except Exception as e:
         logger.error(f"Signup error: {e}")
+        import traceback
+        logger.error(f"Signup traceback: {traceback.format_exc()}")
         return jsonify({
             'success': False,
             'error': 'internal_error',
-            'message': 'Failed to create account. Please try again.'
+            'message': f'Failed to create account: {str(e)}'
         }), 500
 
 @app.route('/health', methods=['GET'])
