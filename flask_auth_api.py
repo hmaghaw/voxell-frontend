@@ -203,12 +203,17 @@ def social_callback():
     """Google OAuth callback endpoint"""
     try:
         data = request.get_json()
+        logger.info(f"Social callback received: {data}")
+        
         provider = data.get('provider')
         code = data.get('code')
         state = data.get('state')
         redirect_uri = data.get('redirect_uri')
         
+        logger.info(f"Provider: {provider}, Code length: {len(code) if code else 0}")
+        
         if provider != 'google':
+            logger.error(f"Unsupported provider: {provider}")
             return jsonify({
                 'success': False,
                 'error': 'unsupported_provider',
@@ -216,20 +221,33 @@ def social_callback():
             }), 400
         
         if not code:
+            logger.error("Missing authorization code")
             return jsonify({
                 'success': False,
                 'error': 'missing_code',
                 'message': 'Authorization code is required'
             }), 400
         
+        if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+            logger.error("Google OAuth credentials not configured")
+            return jsonify({
+                'success': False,
+                'error': 'oauth_not_configured',
+                'message': 'Google OAuth not properly configured on server'
+            }), 500
+        
         # Exchange code for Google access token
+        logger.info(f"Attempting to exchange Google code for token...")
         google_user = exchange_google_code(code, redirect_uri)
         if not google_user:
+            logger.error("Failed to exchange Google code")
             return jsonify({
                 'success': False,
                 'error': 'google_auth_failed',
                 'message': 'Failed to authenticate with Google'
             }), 401
+        
+        logger.info(f"Google user data received: {google_user.get('email', 'no email')}")
         
         # Find or create user
         user = find_or_create_social_user(google_user, 'google')
@@ -276,8 +294,11 @@ def exchange_google_code(auth_code, redirect_uri):
             'redirect_uri': redirect_uri
         }
         
+        logger.info(f"Exchanging code with Google, redirect_uri: {redirect_uri}")
         token_response = requests.post(token_url, data=token_data)
         tokens = token_response.json()
+        
+        logger.info(f"Google token response: {tokens}")
         
         if 'access_token' not in tokens:
             logger.error(f"Google token exchange failed: {tokens}")
@@ -287,6 +308,8 @@ def exchange_google_code(auth_code, redirect_uri):
         user_url = f"https://www.googleapis.com/oauth2/v2/userinfo?access_token={tokens['access_token']}"
         user_response = requests.get(user_url)
         user_data = user_response.json()
+        
+        logger.info(f"Google user info: {user_data}")
         
         return {
             'id': user_data['id'],
