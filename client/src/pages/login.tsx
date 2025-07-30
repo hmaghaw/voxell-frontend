@@ -164,8 +164,18 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       console.log('📤 Response status:', response.status);
       console.log('📤 Response headers:', Object.fromEntries(response.headers));
       
+      const responseText = await response.text();
+      console.log('📤 Raw response:', responseText);
+      
+      let signupResult;
+      try {
+        signupResult = JSON.parse(responseText);
+      } catch (e) {
+        console.error('❌ Invalid JSON response:', responseText);
+        throw new Error('Invalid server response');
+      }
+      
       if (response.ok) {
-        const signupResult = await response.json();
         console.log('✅ Signup successful:', signupResult);
         
         // Store authentication data if auto-login is enabled
@@ -203,13 +213,18 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           registerForm.reset();
         }
       } else {
-        const error = await response.json();
-        console.error('❌ Signup failed:', error);
+        console.error('❌ Signup failed:', signupResult);
         console.error('❌ Response status:', response.status);
         console.error('❌ Response headers:', response.headers);
+        console.error('❌ Error Details:', {
+          error: signupResult.error,
+          message: signupResult.message,
+          success: signupResult.success
+        });
+        
         toast({
           title: "Registration Failed",
-          description: error.message || `Failed to create account (${response.status})`,
+          description: `${signupResult.message || "Unable to create account"} (Error: ${signupResult.error || response.status})`,
           variant: "destructive",
         });
       }
