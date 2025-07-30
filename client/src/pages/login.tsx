@@ -126,8 +126,28 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
   const handleRegister = async (data: RegisterForm) => {
     setIsLoading(true);
+    
+    // Check for form validation errors
+    const errors = registerForm.formState.errors;
+    if (Object.keys(errors).length > 0) {
+      console.error('❌ Form validation errors:', errors);
+      setIsLoading(false);
+      return;
+    }
+    
     try {
+      console.log('📤 Full signup data received:', data);
       console.log('📤 Sending signup request to Flask API:', data.email);
+      
+      const payload = {
+        businessName: data.businessName,
+        adminName: data.adminName,
+        email: data.email,
+        password: data.password,
+        adminPhone: data.adminPhone
+      };
+      
+      console.log('📤 Payload being sent:', payload);
       
       const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/auth/signup', {
         method: 'POST',
@@ -138,13 +158,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
         },
         mode: 'cors',
         credentials: 'include',
-        body: JSON.stringify({
-          businessName: data.businessName,
-          adminName: data.adminName,
-          email: data.email,
-          password: data.password,
-          adminPhone: data.adminPhone
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {
