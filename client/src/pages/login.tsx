@@ -127,21 +127,67 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const handleRegister = async (data: RegisterForm) => {
     setIsLoading(true);
     try {
-      const response = await fetch('/api/auth/register', {
+      console.log('📤 Sending signup request to Flask API:', data.email);
+      
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/auth/signup', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        headers: { 
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Origin': window.location.origin,
+        },
+        mode: 'cors',
+        credentials: 'include',
+        body: JSON.stringify({
+          businessName: data.businessName,
+          adminName: data.adminName,
+          email: data.email,
+          password: data.password,
+          adminPhone: data.adminPhone
+        }),
       });
 
       if (response.ok) {
-        toast({
-          title: "Registration Successful",
-          description: "Your account has been created. Please login.",
-        });
-        setIsLogin(true);
-        registerForm.reset();
+        const signupResult = await response.json();
+        console.log('✅ Signup successful:', signupResult);
+        
+        // Store authentication data if auto-login is enabled
+        if (signupResult.success && signupResult.access_token) {
+          localStorage.setItem('authToken', signupResult.access_token);
+          localStorage.setItem('adminEmail', signupResult.admin.email);
+          localStorage.setItem('adminName', signupResult.admin.full_name);
+          localStorage.setItem('adminRole', signupResult.admin.role);
+          localStorage.setItem('business_id', signupResult.business.id);
+          localStorage.setItem('businessName', signupResult.business.name);
+          localStorage.setItem('loginTimestamp', Date.now().toString());
+          localStorage.setItem('permissions', JSON.stringify(signupResult.admin.permissions));
+          
+          toast({
+            title: "Account Created Successfully",
+            description: `Welcome to Elite Wellness Spa, ${signupResult.admin.full_name}!`,
+          });
+          
+          // Trigger authentication state refresh
+          window.dispatchEvent(new Event('storage'));
+          
+          // Auto-login after successful signup
+          onLoginSuccess?.();
+          
+          // Redirect to dashboard
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 500);
+        } else {
+          toast({
+            title: "Registration Successful",
+            description: "Your account has been created. Please login.",
+          });
+          setIsLogin(true);
+          registerForm.reset();
+        }
       } else {
         const error = await response.json();
+        console.error('❌ Signup failed:', error);
         toast({
           title: "Registration Failed",
           description: error.message || "Failed to create account",
@@ -149,9 +195,10 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
         });
       }
     } catch (error) {
+      console.error('❌ Signup error:', error);
       toast({
         title: "Error",
-        description: "Network error. Please try again.",
+        description: "Unable to connect to registration service. Please try again.",
         variant: "destructive",
       });
     } finally {

@@ -407,6 +407,153 @@ def create_social_user(social_data, provider):
         logger.error(f"Create social user error: {e}")
         return None
 
+@app.route('/api/auth/signup', methods=['POST'])
+def signup():
+    """User registration endpoint"""
+    try:
+        data = request.get_json()
+        logger.info(f"Signup request received: {data.get('email', 'no email')}")
+        
+        # Extract and validate signup data
+        business_name = data.get('businessName')
+        admin_name = data.get('adminName')
+        email = data.get('email')
+        password = data.get('password')
+        admin_phone = data.get('adminPhone')
+        
+        # Validate required fields
+        if not all([business_name, admin_name, email, password]):
+            return jsonify({
+                'success': False,
+                'error': 'missing_fields',
+                'message': 'All fields are required'
+            }), 400
+        
+        # Validate email format
+        import re
+        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        if not re.match(email_pattern, email):
+            return jsonify({
+                'success': False,
+                'error': 'invalid_email',
+                'message': 'Invalid email format'
+            }), 400
+        
+        # Validate password strength
+        if len(password) < 8:
+            return jsonify({
+                'success': False,
+                'error': 'weak_password',
+                'message': 'Password must be at least 8 characters long'
+            }), 400
+        
+        # Check if user already exists
+        existing_user = execute_query(
+            "SELECT id FROM users WHERE email = %s", 
+            (email,), 
+            fetch='one'
+        )
+        
+        if existing_user:
+            return jsonify({
+                'success': False,
+                'error': 'user_exists',
+                'message': 'An account with this email already exists'
+            }), 409
+        
+        # Create new business (auto-generate ID)
+        business_id = f"biz_{secrets.token_hex(8)}"
+        business_insert = """
+        INSERT INTO business (id, name, type, timezone, status, created_at)
+        VALUES (%s, %s, %s, %s, %s, %s)
+        """
+        execute_query(business_insert, (
+            business_id,
+            business_name,
+            'wellness_spa',
+            'America/New_York',
+            'active',
+            datetime.datetime.utcnow()
+        ))
+        
+        # Create new user account
+        user_id = f"user_{secrets.token_hex(8)}"
+        password_hash = generate_password_hash(password, method='pbkdf2:sha256')
+        
+        # Parse admin name
+        name_parts = admin_name.strip().split(' ', 1)
+        first_name = name_parts[0]
+        last_name = name_parts[1] if len(name_parts) > 1 else ''
+        
+        user_insert = """
+        INSERT INTO users (
+            id, email, password_hash, first_name, last_name, role, business_id,
+            auth_provider, permissions, phone, active, email_verified, 
+            created_at, updated_at
+        ) VALUES (
+            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+        )
+        """
+        
+        permissions = json.dumps(['read', 'write', 'delete', 'manage_staff', 'manage_appointments', 'manage_business'])
+        
+        execute_query(user_insert, (
+            user_id,
+            email,
+            password_hash,
+            first_name,
+            last_name,
+            'admin',  # New signups are business admins
+            business_id,
+            'email',
+            permissions,
+            admin_phone,
+            True,
+            False,  # Email verification required
+            datetime.datetime.utcnow(),
+            datetime.datetime.utcnow()
+        ))
+        
+        # Fetch the created user
+        new_user = execute_query(
+            "SELECT * FROM users WHERE id = %s",
+            (user_id,),
+            fetch='one'
+        )
+        
+        if not new_user:
+            return jsonify({
+                'success': False,
+                'error': 'user_creation_failed',
+                'message': 'Failed to create user account'
+            }), 500
+        
+        # Generate JWT token
+        token = generate_jwt_token(new_user)
+        
+        # Get business info
+        business = get_business_info(business_id)
+        
+        logger.info(f"User successfully created: {email}")
+        
+        return jsonify({
+            'success': True,
+            'access_token': token,
+            'token_type': 'Bearer',
+            'expires_in': 86400,
+            'admin': format_user_response(new_user),
+            'business': business,
+            'message': 'Account created successfully'
+        }), 201
+        
+    except Exception as e:
+        logger.error(f"Signup error: {e}")
+        return jsonify({
+            'success': False,
+            'error': 'internal_error',
+            'message': 'Failed to create account. Please try again.'
+        }), 500
+
 @app.route('/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""
