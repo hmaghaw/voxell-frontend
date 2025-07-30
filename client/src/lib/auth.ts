@@ -53,6 +53,11 @@ export const setAuthState = (authData: {
   }
 };
 
+export const getBusinessId = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('business_id') || localStorage.getItem('businessId');
+};
+
 export const clearAuthState = () => {
   localStorage.removeItem('authToken');
   localStorage.removeItem('businessId');

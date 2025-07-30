@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Edit, Clock, Calendar } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Edit, Clock, Calendar, Save, X } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { getBusinessId } from "@/lib/auth";
 
 interface BusinessHours {
   business_hours_id: number;
@@ -28,23 +32,75 @@ const daysOfWeek = [
 ];
 
 export default function BusinessHoursPage() {
-  const [selectedBusiness, setSelectedBusiness] = useState(1);
+  const [editingHour, setEditingHour] = useState<BusinessHours | null>(null);
+  const [editForm, setEditForm] = useState({
+    is_closed: false,
+    open_time: '',
+    close_time: ''
+  });
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // Get business_id from logged-in user's session
+  const businessId = getBusinessId();
 
   const { data: businessHours, isLoading, error } = useQuery({
-    queryKey: ['/api/business-hours', { businessId: selectedBusiness }],
+    queryKey: ['/api/business/working-hours', businessId],
     queryFn: async () => {
-      const response = await fetch(`/api/business-hours?businessId=${selectedBusiness}`);
+      if (!businessId) throw new Error('Business ID not found');
+      
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/working-hours', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({
+          business_id: businessId
+        }),
+      });
+      
       if (!response.ok) throw new Error('Failed to fetch business hours');
       return response.json();
     },
+    enabled: !!businessId,
   });
 
-  const { data: businesses } = useQuery({
-    queryKey: ['/api/businesses'],
-    queryFn: async () => {
-      const response = await fetch('/api/businesses');
-      if (!response.ok) throw new Error('Failed to fetch businesses');
+  // Update business hours mutation
+  const updateHoursMutation = useMutation({
+    mutationFn: async (updateData: {
+      business_hours_id: number;
+      is_closed: boolean;
+      open_time: string;
+      close_time: string;
+    }) => {
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business-hours/update', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify(updateData),
+      });
+      
+      if (!response.ok) throw new Error('Failed to update business hours');
       return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Hours Updated",
+        description: "Business hours have been successfully updated.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/business/working-hours', businessId] });
+      setEditingHour(null);
+    },
+    onError: (error) => {
+      toast({
+        title: "Update Failed",
+        description: `Failed to update hours: ${error.message}`,
+        variant: "destructive",
+      });
     },
   });
 
@@ -60,6 +116,49 @@ export default function BusinessHoursPage() {
   const getHoursForDay = (dayId: number): BusinessHours | undefined => {
     return businessHours?.data?.find((hours: BusinessHours) => hours.day_of_week === dayId);
   };
+
+  const handleEditHour = (hour: BusinessHours) => {
+    setEditingHour(hour);
+    setEditForm({
+      is_closed: hour.is_closed,
+      open_time: hour.open_time || '',
+      close_time: hour.close_time || ''
+    });
+  };
+
+  const handleSaveHour = () => {
+    if (!editingHour) return;
+    
+    updateHoursMutation.mutate({
+      business_hours_id: editingHour.business_hours_id,
+      is_closed: editForm.is_closed,
+      open_time: editForm.is_closed ? '' : editForm.open_time,
+      close_time: editForm.is_closed ? '' : editForm.close_time,
+    });
+  };
+
+  const handleCloseDialog = () => {
+    setEditingHour(null);
+    setEditForm({
+      is_closed: false,
+      open_time: '',
+      close_time: ''
+    });
+  };
+
+  if (!businessId) {
+    return (
+      <div className="container mx-auto p-6">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center text-red-600">
+              Business ID not found. Please log in again.
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -104,26 +203,12 @@ export default function BusinessHoursPage() {
         </Button>
       </div>
 
-      {/* Business Selection */}
+      {/* Business Info */}
       <Card>
         <CardHeader>
-          <CardTitle>Business Selection</CardTitle>
-          <CardDescription>Select a business to view and edit its operating hours</CardDescription>
+          <CardTitle>Current Business</CardTitle>
+          <CardDescription>Managing operating hours for Business ID: {businessId}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Select value={selectedBusiness.toString()} onValueChange={(value) => setSelectedBusiness(parseInt(value))}>
-            <SelectTrigger className="w-64">
-              <SelectValue placeholder="Select business" />
-            </SelectTrigger>
-            <SelectContent>
-              {businesses?.data?.map((business: any) => (
-                <SelectItem key={business.business_id} value={business.business_id.toString()}>
-                  {business.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </CardContent>
       </Card>
 
       {/* Hours Table */}
@@ -134,7 +219,7 @@ export default function BusinessHoursPage() {
             Weekly Schedule
           </CardTitle>
           <CardDescription>
-            Operating hours for {businesses?.data?.find((b: any) => b.business_id === selectedBusiness)?.name || 'Selected Business'}
+            Operating hours for your business (ID: {businessId})
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -166,8 +251,8 @@ export default function BusinessHoursPage() {
                     <TableRow key={day.id}>
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
-                          <span>{day.name}</span>
-                          <Badge variant="outline" className="text-xs">
+                          <span className="text-muted-foreground">{day.name}</span>
+                          <Badge variant="outline" className="text-xs text-muted-foreground">
                             {day.short}
                           </Badge>
                         </div>
@@ -200,9 +285,16 @@ export default function BusinessHoursPage() {
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm">
-                          <Edit className="w-4 h-4" />
-                        </Button>
+                        {hours && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleEditHour(hours)}
+                            disabled={updateHoursMutation.isPending}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   );
@@ -285,6 +377,84 @@ export default function BusinessHoursPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Edit Hours Dialog */}
+      <Dialog open={!!editingHour} onOpenChange={handleCloseDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Business Hours</DialogTitle>
+            <DialogDescription>
+              Update hours for {editingHour && daysOfWeek.find(d => d.id === editingHour.day_of_week)?.name}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {editingHour && (
+            <div className="space-y-4">
+              {/* Day name (non-editable) */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-muted-foreground">Day</label>
+                <div className="p-2 bg-muted rounded-md text-muted-foreground">
+                  {daysOfWeek.find(d => d.id === editingHour.day_of_week)?.name}
+                </div>
+              </div>
+
+              {/* Closed toggle */}
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="is-closed"
+                  checked={!editForm.is_closed}
+                  onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, is_closed: !checked }))}
+                />
+                <label htmlFor="is-closed" className="text-sm font-medium">
+                  {editForm.is_closed ? 'Closed' : 'Open'}
+                </label>
+              </div>
+
+              {/* Time inputs (only when open) */}
+              {!editForm.is_closed && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Opening Time</label>
+                    <Input
+                      type="time"
+                      value={editForm.open_time}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, open_time: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Closing Time</label>
+                    <Input
+                      type="time"
+                      value={editForm.close_time}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, close_time: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Action buttons */}
+              <div className="flex space-x-2 pt-4">
+                <Button 
+                  onClick={handleSaveHour}
+                  disabled={updateHoursMutation.isPending}
+                  className="flex-1"
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  {updateHoursMutation.isPending ? 'Saving...' : 'Save Changes'}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={handleCloseDialog}
+                  disabled={updateHoursMutation.isPending}
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
