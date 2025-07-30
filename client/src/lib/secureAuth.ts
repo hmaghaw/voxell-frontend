@@ -70,7 +70,8 @@ export const authenticateSecurely = async (credentials: SecureLoginData): Promis
       };
     }
   } catch (error) {
-    console.warn('Primary authentication API unavailable:', error);
+    console.error('❌ Flask API call failed:', error);
+    console.log('🔄 Falling back to demo authentication...');
     
     // Fallback to demo credentials for development
     return authenticateDemo(credentials);
