@@ -14,19 +14,33 @@ export interface SocialAuthConfig {
   };
 }
 
+// Get the current domain dynamically
+const getCurrentDomain = () => {
+  // For Replit, use the standard Replit domain format
+  if (window.location.hostname.includes('replit.app') || window.location.hostname.includes('replit.dev')) {
+    return window.location.origin;
+  }
+  // For local development
+  if (window.location.hostname === 'localhost') {
+    return window.location.origin;
+  }
+  // Default to current origin
+  return window.location.origin;
+};
+
 // Social auth configuration - these would be environment variables in production
 const socialConfig: SocialAuthConfig = {
   google: {
     clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || 'your-google-client-id',
-    redirectUri: `${window.location.origin}/auth/google/callback`
+    redirectUri: `${getCurrentDomain()}/auth/google/callback`
   },
   facebook: {
     appId: import.meta.env.VITE_FACEBOOK_APP_ID || 'your-facebook-app-id',
-    redirectUri: `${window.location.origin}/auth/facebook/callback`
+    redirectUri: `${getCurrentDomain()}/auth/facebook/callback`
   },
   apple: {
     clientId: import.meta.env.VITE_APPLE_CLIENT_ID || 'your-apple-client-id',
-    redirectUri: `${window.location.origin}/auth/apple/callback`
+    redirectUri: `${getCurrentDomain()}/auth/apple/callback`
   }
 };
 

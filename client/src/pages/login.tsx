@@ -17,6 +17,7 @@ import {
   handleAppleLogin,
   isSocialAuthConfigured 
 } from "@/lib/socialAuth";
+import OAuthSetupGuide from "@/components/ui/oauth-setup-guide";
 import { useToast } from "@/hooks/use-toast";
 
 const loginSchema = z.object({
@@ -48,6 +49,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
+  const [isSetupGuideOpen, setIsSetupGuideOpen] = useState(false);
   const { toast } = useToast();
 
   // Check social auth configuration
@@ -173,11 +175,21 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           break;
       }
     } catch (error) {
-      toast({
-        title: "Social Login Error",
-        description: `Failed to initiate ${provider} login. Please try again.`,
-        variant: "destructive",
-      });
+      // If it's a 403 error, show setup guide for Google
+      if (provider === 'google' && error instanceof Error && error.message.includes('403')) {
+        setIsSetupGuideOpen(true);
+        toast({
+          title: "OAuth Configuration Required",
+          description: "Please configure your redirect URIs in Google Cloud Console",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Social Login Error",
+          description: `Failed to initiate ${provider} login. Please try again.`,
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -278,7 +290,13 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
               <Shield className="h-4 w-4" />
               <AlertDescription>
                 To enable social login, configure your OAuth credentials in the environment variables. 
-                See .env.example for required settings.
+                <Button 
+                  variant="link" 
+                  className="h-auto p-0 ml-1" 
+                  onClick={() => setIsSetupGuideOpen(true)}
+                >
+                  Setup Guide
+                </Button>
               </AlertDescription>
             </Alert>
           )}
@@ -435,6 +453,12 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
           {/* Note: Request Business Number moved to after login in Business Phones page */}
         </CardContent>
+
+        {/* OAuth Setup Guide */}
+        <OAuthSetupGuide 
+          isOpen={isSetupGuideOpen} 
+          onClose={() => setIsSetupGuideOpen(false)} 
+        />
 
         <CardFooter>
           <div className="w-full text-center">
