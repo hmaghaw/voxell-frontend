@@ -45,26 +45,65 @@ export default function AuthCallback() {
           throw new Error('Invalid state parameter - possible CSRF attack');
         }
 
-        // For frontend-only app with external APIs, simulate successful OAuth completion
-        // In production, you'd exchange the code for tokens via your backend
-        const mockUserData = {
-          provider: provider,
-          token: `${provider}_token_${Date.now()}`,
-          user: {
-            id: `${provider}_user_` + Math.random().toString(36).substr(2, 9),
-            email: 'admin@elitewellnessspa.com',
-            name: `${provider.charAt(0).toUpperCase() + provider.slice(1)} Admin User`,
-            picture: 'https://via.placeholder.com/150'
-          }
-        };
+        // **PRODUCTION CODE**: Exchange authorization code for user data via your Flask API
+        setMessage(`Exchanging ${provider} authorization code...`);
+        
+        const socialAuthResponse = await fetch('https://your-flask-api.com/api/auth/social/callback', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Domain': window.location.hostname,
+          },
+          body: JSON.stringify({
+            provider: provider,
+            code: code,
+            state: state,
+            redirect_uri: `${window.location.origin}/auth/callback/${provider}`
+          })
+        });
 
-        // Store authentication data
-        localStorage.setItem('authToken', mockUserData.token);
-        localStorage.setItem('adminName', mockUserData.user.name);
-        localStorage.setItem('adminEmail', mockUserData.user.email);
-        localStorage.setItem('socialProvider', mockUserData.provider);
-        localStorage.setItem('adminPicture', mockUserData.user.picture);
-        localStorage.setItem('business_id', '1'); // Default business ID for demo
+        if (!socialAuthResponse.ok) {
+          const errorData = await socialAuthResponse.json();
+          throw new Error(errorData.message || `${provider} authentication failed`);
+        }
+
+        const authData = await socialAuthResponse.json();
+        
+        // Store authentication data from your Flask API response
+        localStorage.setItem('authToken', authData.access_token);
+        localStorage.setItem('adminName', authData.admin.full_name || `${authData.admin.first_name} ${authData.admin.last_name}`);
+        localStorage.setItem('adminEmail', authData.admin.email);
+        localStorage.setItem('adminRole', authData.admin.role);
+        localStorage.setItem('business_id', authData.business.id);
+        localStorage.setItem('businessName', authData.business.name);
+        localStorage.setItem('socialProvider', provider);
+        localStorage.setItem('permissions', JSON.stringify(authData.admin.permissions));
+        
+        if (authData.admin.avatar_url) {
+          localStorage.setItem('adminPicture', authData.admin.avatar_url);
+        }
+
+        // **FALLBACK TO DEMO MODE** if Flask API is unavailable
+        // Remove this section once your Flask API is deployed
+        if (false) {  // Change to 'true' to enable demo mode during development
+          const mockUserData = {
+            provider: provider,
+            token: `${provider}_demo_${Date.now()}`,
+            user: {
+              id: `${provider}_user_` + Math.random().toString(36).substr(2, 9),
+              email: 'admin@elitewellnessspa.com',
+              name: `${provider.charAt(0).toUpperCase() + provider.slice(1)} Admin User`,
+              picture: 'https://via.placeholder.com/150'
+            }
+          };
+
+          localStorage.setItem('authToken', mockUserData.token);
+          localStorage.setItem('adminName', mockUserData.user.name);
+          localStorage.setItem('adminEmail', mockUserData.user.email);
+          localStorage.setItem('socialProvider', mockUserData.provider);
+          localStorage.setItem('adminPicture', mockUserData.user.picture);
+          localStorage.setItem('business_id', '1');
+        }
         
         // Clean up OAuth state
         localStorage.removeItem(`${provider}_oauth_state`);
