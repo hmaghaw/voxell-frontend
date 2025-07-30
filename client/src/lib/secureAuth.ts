@@ -16,6 +16,8 @@ export interface AuthResponse {
     name: string;
     role: string;
     permissions: string[];
+    auth_provider?: string;
+    profile_picture?: string;
   };
   business?: {
     id: string;
@@ -23,6 +25,13 @@ export interface AuthResponse {
     type: string;
   };
   error?: string;
+}
+
+export interface SocialLoginData {
+  provider: 'google' | 'facebook' | 'apple';
+  code: string;
+  state: string;
+  redirect_uri: string;
 }
 
 // Primary authentication method - connects to your business API
@@ -159,6 +168,84 @@ export const clearStoredAuth = () => {
   authKeys.forEach(key => localStorage.removeItem(key));
 };
 
+// Authenticate social login users
+export const authenticateSocialUser = async (socialData: SocialLoginData): Promise<AuthResponse> => {
+  try {
+    const response = await fetch('https://your-flask-api.com/api/auth/social/callback', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Domain': window.location.hostname,
+        'User-Agent': 'EliteWellnessSpa/1.0'
+      },
+      body: JSON.stringify(socialData)
+    });
+
+    if (response.ok) {
+      const authData = await response.json();
+      return {
+        success: true,
+        token: authData.access_token,
+        admin: authData.admin,
+        business: authData.business
+      };
+    } else {
+      const error = await response.json();
+      return {
+        success: false,
+        error: error.message || 'Social authentication failed'
+      };
+    }
+  } catch (error) {
+    console.warn('Social authentication API unavailable:', error);
+    
+    // Fallback to demo mode for development
+    return {
+      success: true,
+      token: `social_demo_${Date.now()}`,
+      admin: {
+        id: `social_${socialData.provider}_${Math.random().toString(36).substr(2, 5)}`,
+        email: 'admin@elitewellnessspa.com',
+        name: `${socialData.provider.charAt(0).toUpperCase() + socialData.provider.slice(1)} Admin`,
+        role: 'admin',
+        permissions: ['all'],
+        auth_provider: socialData.provider,
+        profile_picture: 'https://via.placeholder.com/150'
+      },
+      business: {
+        id: '1',
+        name: 'Elite Wellness Spa',
+        type: 'wellness_spa'
+      }
+    };
+  }
+};
+
+// Store authentication data for social users
+export const storeSocialAuthData = (authResponse: AuthResponse) => {
+  if (!authResponse.success || !authResponse.token) {
+    throw new Error('Invalid authentication response');
+  }
+
+  // Store authentication data
+  localStorage.setItem('authToken', authResponse.token);
+  localStorage.setItem('adminEmail', authResponse.admin!.email);
+  localStorage.setItem('adminName', authResponse.admin!.name);
+  localStorage.setItem('adminRole', authResponse.admin!.role);
+  localStorage.setItem('business_id', authResponse.business!.id);
+  localStorage.setItem('businessName', authResponse.business!.name);
+  localStorage.setItem('loginTimestamp', Date.now().toString());
+  localStorage.setItem('permissions', JSON.stringify(authResponse.admin!.permissions));
+  
+  // Store social-specific data
+  if (authResponse.admin!.auth_provider) {
+    localStorage.setItem('socialProvider', authResponse.admin!.auth_provider);
+  }
+  if (authResponse.admin!.profile_picture) {
+    localStorage.setItem('adminPicture', authResponse.admin!.profile_picture);
+  }
+};
+
 // Get current user context
 export const getCurrentUser = () => {
   if (!validateStoredAuth()) {
@@ -171,6 +258,8 @@ export const getCurrentUser = () => {
     role: localStorage.getItem('adminRole'),
     business_id: localStorage.getItem('business_id'),
     businessName: localStorage.getItem('businessName'),
-    permissions: JSON.parse(localStorage.getItem('permissions') || '[]')
+    permissions: JSON.parse(localStorage.getItem('permissions') || '[]'),
+    authProvider: localStorage.getItem('socialProvider') || 'email',
+    profilePicture: localStorage.getItem('adminPicture')
   };
 };

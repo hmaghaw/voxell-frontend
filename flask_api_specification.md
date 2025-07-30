@@ -327,15 +327,25 @@ is_valid = check_password_hash(stored_hash, provided_password)
 CREATE TABLE users (
     id VARCHAR(50) PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,  -- NEVER store plain passwords
+    password_hash VARCHAR(255) NULL,  -- NULL for social login users
     first_name VARCHAR(100),
     last_name VARCHAR(100),
     role VARCHAR(50) DEFAULT 'staff',
     business_id VARCHAR(50),
     permissions JSON,
     active BOOLEAN DEFAULT TRUE,
+    auth_provider VARCHAR(50) DEFAULT 'email',  -- 'email', 'google', 'facebook', 'apple'
+    social_id VARCHAR(255) NULL,  -- Provider's user ID
+    profile_picture_url VARCHAR(500) NULL,
+    last_login TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    -- Ensure either password or social login
+    CONSTRAINT check_auth_method CHECK (
+        (auth_provider = 'email' AND password_hash IS NOT NULL) OR
+        (auth_provider != 'email' AND social_id IS NOT NULL)
+    )
 );
 ```
 
@@ -355,6 +365,189 @@ DATABASE_URL=your_database_connection_string
 JWT_SECRET_KEY=your_super_secure_random_secret_key
 FLASK_ENV=production
 BCRYPT_ROUNDS=12
+```
+
+## Google OAuth User Storage
+
+### **Social Login Endpoint for Your Flask API**
+
+**Endpoint:** `POST /api/auth/social/callback`
+
+**Payload from Google OAuth:**
+```json
+{
+  "provider": "google",
+  "code": "4/0AX4XfWh...",
+  "state": "random_state_string",
+  "redirect_uri": "https://your-domain.com/auth/callback/google"
+}
+```
+
+**Flask Implementation for Google Users:**
+```python
+@app.route('/api/auth/social/callback', methods=['POST'])
+def handle_social_callback():
+    try:
+        data = request.get_json()
+        provider = data.get('provider')
+        code = data.get('code')
+        
+        if provider == 'google':
+            # Exchange code for Google user info
+            google_user = verify_google_token(code)
+            
+            if google_user:
+                # Find or create user in database
+                user = find_or_create_social_user(google_user, 'google')
+                
+                # Generate JWT token
+                token = generate_jwt_token(user)
+                
+                return jsonify({
+                    'success': True,
+                    'access_token': token,
+                    'admin': format_user_response(user),
+                    'business': get_business_info(user['business_id'])
+                }), 200
+        
+        return jsonify({'success': False, 'error': 'Invalid provider'}), 400
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+def verify_google_token(auth_code):
+    """
+    Exchange Google authorization code for user information
+    """
+    import requests
+    
+    # Exchange code for tokens
+    token_url = 'https://oauth2.googleapis.com/token'
+    token_data = {
+        'client_id': os.getenv('GOOGLE_CLIENT_ID'),
+        'client_secret': os.getenv('GOOGLE_CLIENT_SECRET'),
+        'code': auth_code,
+        'grant_type': 'authorization_code',
+        'redirect_uri': os.getenv('GOOGLE_REDIRECT_URI')
+    }
+    
+    token_response = requests.post(token_url, data=token_data)
+    tokens = token_response.json()
+    
+    if 'access_token' not in tokens:
+        return None
+    
+    # Get user info from Google
+    user_url = f"https://www.googleapis.com/oauth2/v2/userinfo?access_token={tokens['access_token']}"
+    user_response = requests.get(user_url)
+    user_data = user_response.json()
+    
+    return {
+        'id': user_data['id'],
+        'email': user_data['email'],
+        'first_name': user_data.get('given_name', ''),
+        'last_name': user_data.get('family_name', ''),
+        'picture': user_data.get('picture'),
+        'verified_email': user_data.get('verified_email', False)
+    }
+
+def find_or_create_social_user(social_data, provider):
+    """
+    Find existing social user or create new one
+    """
+    # Check if user exists by email
+    existing_user = get_user_by_email(social_data['email'])
+    
+    if existing_user:
+        # Update existing user with social login info
+        if existing_user['auth_provider'] == 'email':
+            # User previously used email/password, now adding social login
+            update_user_social_login(existing_user['id'], social_data, provider)
+        else:
+            # Update last login time
+            update_last_login(existing_user['id'])
+        return existing_user
+    else:
+        # Create new social user
+        return create_social_user(social_data, provider)
+
+def create_social_user(social_data, provider):
+    """
+    Create new user from social login data
+    """
+    user_record = {
+        'id': generate_user_id(),
+        'email': social_data['email'],
+        'password_hash': None,  # No password for social users
+        'first_name': social_data['first_name'],
+        'last_name': social_data['last_name'],
+        'role': 'admin',  # Default role for spa admins
+        'business_id': '1',  # Default business for Elite Wellness Spa
+        'auth_provider': provider,
+        'social_id': social_data['id'],
+        'profile_picture_url': social_data.get('picture'),
+        'permissions': get_default_permissions('admin'),
+        'active': True,
+        'last_login': datetime.datetime.utcnow(),
+        'created_at': datetime.datetime.utcnow()
+    }
+    
+    # Save to database
+    save_user_to_database(user_record)
+    return user_record
+
+def update_user_social_login(user_id, social_data, provider):
+    """
+    Add social login to existing email/password user
+    """
+    update_data = {
+        'social_id': social_data['id'],
+        'auth_provider': f"email,{provider}",  # Support both methods
+        'profile_picture_url': social_data.get('picture'),
+        'last_login': datetime.datetime.utcnow()
+    }
+    
+    # Update user in database
+    update_user_in_database(user_id, update_data)
+```
+
+### **Key Differences for Social Users:**
+
+**✅ What TO Store for Google Users:**
+- **Social ID**: Google's unique user identifier
+- **Email**: From Google profile  
+- **Name**: First/last name from Google
+- **Profile Picture**: Google profile image URL
+- **Provider**: 'google' to identify login method
+- **No Password**: password_hash remains NULL
+
+**❌ What NOT to Store:**
+- **Google Access Tokens**: These expire and aren't needed long-term
+- **Google Refresh Tokens**: Only store if you need ongoing API access
+- **Passwords**: Social users don't have passwords
+
+### **Authentication Logic:**
+```python
+def authenticate_user_any_method(email, password=None, provider=None, social_id=None):
+    """
+    Authenticate user via email/password OR social login
+    """
+    user = get_user_by_email(email)
+    
+    if not user:
+        return None
+    
+    # Email/password authentication
+    if password and user['auth_provider'] in ['email', 'email,google']:
+        if check_password_hash(user['password_hash'], password):
+            return user
+    
+    # Social authentication  
+    if provider and social_id and user['auth_provider'].endswith(provider):
+        if user['social_id'] == social_id:
+            return user
+    
+    return None
 ```
 
 ## Integration with Frontend
