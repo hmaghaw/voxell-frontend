@@ -87,8 +87,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       // Use secure authentication with external API integration
       const authResult = await authenticateSecurely({
         email: data.email,
-        password: data.password,
-        business_id: '1' // Elite Wellness Spa business ID
+        password: data.password
       });
 
       if (authResult.success && authResult.token) {

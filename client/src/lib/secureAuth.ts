@@ -4,7 +4,6 @@
 export interface SecureLoginData {
   email: string;
   password: string;
-  business_id?: string;
 }
 
 export interface AuthResponse {
@@ -47,10 +46,7 @@ export const authenticateSecurely = async (credentials: SecureLoginData): Promis
       },
       body: JSON.stringify({
         email: credentials.email,
-        password: credentials.password,
-        business_id: credentials.business_id || '1',
-        business_type: 'wellness_spa',
-        client_type: 'spa_admin_portal'
+        password: credentials.password
       })
     });
 
