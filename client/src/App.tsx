@@ -33,10 +33,11 @@ function Router() {
     // Check authentication status on app load
     const checkAuth = () => {
       const token = localStorage.getItem('authToken');
-      const businessId = localStorage.getItem('businessId');
-      const adminId = localStorage.getItem('adminId');
+      const adminName = localStorage.getItem('adminName');
+      const adminEmail = localStorage.getItem('adminEmail');
       
-      if (token && businessId && adminId) {
+      // Check if user is authenticated via social login or regular login
+      if (token && (adminName || adminEmail)) {
         setIsAuthenticated(true);
       } else {
         setIsAuthenticated(false);
@@ -52,7 +53,17 @@ function Router() {
     };
 
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    
+    // Also listen for manual refresh after OAuth callback
+    const handleFocus = () => {
+      checkAuth();
+    };
+    
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
   if (isLoading) {

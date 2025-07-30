@@ -77,10 +77,13 @@ export default function AuthCallback() {
           description: `Successfully signed in with ${provider}`,
         });
 
+        // Trigger a re-check of authentication state
+        window.dispatchEvent(new Event('storage'));
+        
         // Redirect to dashboard after a short delay
         setTimeout(() => {
-          setLocation('/');
-        }, 2000);
+          window.location.href = '/'; // Use full page redirect to ensure state refresh
+        }, 1500);
 
       } catch (error) {
         console.error('Authentication callback error:', error);
