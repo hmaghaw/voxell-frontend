@@ -116,11 +116,20 @@ export default function BusinessHoursPage() {
 
   const formatTime = (time: string | null) => {
     if (!time) return '-';
-    return new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    });
+    try {
+      // Handle time format like "09:00:00" or "9:00:00"
+      const [hours, minutes] = time.split(':');
+      const hour = parseInt(hours, 10);
+      const minute = parseInt(minutes, 10);
+      
+      const period = hour >= 12 ? 'PM' : 'AM';
+      const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+      
+      return `${displayHour}:${minute.toString().padStart(2, '0')} ${period}`;
+    } catch (error) {
+      console.error('Error formatting time:', time, error);
+      return time; // Return original if formatting fails
+    }
   };
 
   const getHoursForDay = (dayId: number): BusinessHours | undefined => {
@@ -213,10 +222,7 @@ export default function BusinessHoursPage() {
             Manage operating hours and closed days for your business
           </p>
         </div>
-        <Button className="flex items-center gap-2">
-          <Edit className="w-4 h-4" />
-          Edit Hours
-        </Button>
+
       </div>
 
       {/* Business Info */}
@@ -252,20 +258,12 @@ export default function BusinessHoursPage() {
                   <TableHead>Status</TableHead>
                   <TableHead>Open Time</TableHead>
                   <TableHead>Close Time</TableHead>
-                  <TableHead>Total Hours</TableHead>
                   <TableHead className="text-right">Edit</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {businessHours?.working_hours?.map((hours: BusinessHours) => {
                   const isOpen = !hours.is_closed;
-                  const totalHours = isOpen && hours.open_time && hours.close_time ?
-                    (() => {
-                      const open = new Date(`2000-01-01T${hours.open_time}`);
-                      const close = new Date(`2000-01-01T${hours.close_time}`);
-                      const diff = (close.getTime() - open.getTime()) / (1000 * 60 * 60);
-                      return `${diff}h`;
-                    })() : '-';
 
                   return (
                     <TableRow key={hours.day_number}>
@@ -290,11 +288,6 @@ export default function BusinessHoursPage() {
                       <TableCell>
                         <span className={`${!isOpen ? 'text-muted-foreground' : 'font-medium'}`}>
                           {isOpen && hours.close_time ? formatTime(hours.close_time) : '-'}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <span className={`${!isOpen ? 'text-muted-foreground' : 'font-medium'}`}>
-                          {totalHours}
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
