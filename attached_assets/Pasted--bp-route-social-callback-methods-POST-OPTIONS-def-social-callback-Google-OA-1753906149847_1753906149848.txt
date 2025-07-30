@@ -1,0 +1,87 @@
+@bp.route('/social/callback', methods=['POST', 'OPTIONS'])
+def social_callback():
+    """Google OAuth callback endpoint"""
+    if request.method == 'OPTIONS':
+        return '', 200
+    try:
+        data = request.get_json()
+        logger.info(f"Social callback received: {data}")
+
+        provider = data.get('provider')
+        code = data.get('code')
+        state = data.get('state')
+        redirect_uri = data.get('redirect_uri')
+
+        logger.info(f"Provider: {provider}, Code length: {len(code) if code else 0}")
+
+        if provider != 'google':
+            logger.error(f"Unsupported provider: {provider}")
+            return jsonify({
+                'success': False,
+                'error': 'unsupported_provider',
+                'message': 'Only Google OAuth is supported'
+            }), 400
+
+        if not code:
+            logger.error("Missing authorization code")
+            return jsonify({
+                'success': False,
+                'error': 'missing_code',
+                'message': 'Authorization code is required'
+            }), 400
+
+        if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+            logger.error("Google OAuth credentials not configured")
+            return jsonify({
+                'success': False,
+                'error': 'oauth_not_configured',
+                'message': 'Google OAuth not properly configured on server'
+            }), 500
+
+        # Exchange code for Google access token
+        logger.info(f"Attempting to exchange Google code for token...")
+        google_user = exchange_google_code(code, redirect_uri)
+        if not google_user:
+            logger.error("Failed to exchange Google code")
+            return jsonify({
+                'success': False,
+                'error': 'google_auth_failed',
+                'message': 'Failed to authenticate with Google'
+            }), 401
+
+        logger.info(f"Google user data received: {google_user.get('email', 'no email')}")
+
+        # Find or create user
+        user = find_or_create_social_user(google_user, 'google')
+        if not user:
+            return jsonify({
+                'success': False,
+                'error': 'user_creation_failed',
+                'message': 'Failed to create user account'
+            }), 500
+
+        # Generate JWT token
+        token = generate_jwt_token(user)
+
+        # Get business info
+        business = get_business_info(user['business_id'])
+        logger.info(f'access_token: {token}')
+        resp = format_user_response(user)
+        logger.info(f'access_token: {resp}')
+        logger.info(f'business: {business}')
+        return jsonify({
+            'success': True,
+            'access_token': token,
+            'token_type': 'Bearer',
+            'expires_in': 86400,
+            'admin': format_user_response(user),
+            'business': business
+        }), 200
+
+    except Exception as e:
+        logger.error(f"Social auth error: {e}")
+        return jsonify({
+            'success': False,
+            'error': 'internal_error',
+            'message': 'Internal server error'
+        }), 500

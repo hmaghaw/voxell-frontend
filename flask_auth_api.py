@@ -266,13 +266,17 @@ def social_callback():
         logger.info(f"Google user data received: {google_user.get('email', 'no email')}")
         
         # Find or create user
+        logger.info(f"Attempting to find or create user for email: {google_user.get('email')}")
         user = find_or_create_social_user(google_user, 'google')
         if not user:
+            logger.error("User creation/lookup failed - check database connection and schema")
             return jsonify({
                 'success': False,
                 'error': 'user_creation_failed',
-                'message': 'Failed to create user account'
+                'message': 'Failed to create user account - check server logs'
             }), 500
+        
+        logger.info(f"User found/created successfully: {user.get('email', 'no email')}")
         
         # Generate JWT token
         token = generate_jwt_token(user)
@@ -291,10 +295,12 @@ def social_callback():
         
     except Exception as e:
         logger.error(f"Social auth error: {e}")
+        import traceback
+        logger.error(f"Full traceback: {traceback.format_exc()}")
         return jsonify({
             'success': False,
             'error': 'internal_error',
-            'message': 'Internal server error'
+            'message': f'Internal server error: {str(e)}'
         }), 500
 
 def exchange_google_code(auth_code, redirect_uri):
@@ -312,8 +318,16 @@ def exchange_google_code(auth_code, redirect_uri):
         
         logger.info(f"Exchanging code with Google, redirect_uri: {redirect_uri}")
         token_response = requests.post(token_url, data=token_data)
-        tokens = token_response.json()
         
+        # Log response status and headers for debugging
+        logger.info(f"Google token response status: {token_response.status_code}")
+        logger.info(f"Google token response headers: {dict(token_response.headers)}")
+        
+        if token_response.status_code != 200:
+            logger.error(f"Google token request failed with status {token_response.status_code}: {token_response.text}")
+            return None
+            
+        tokens = token_response.json()
         logger.info(f"Google token response: {tokens}")
         
         if 'access_token' not in tokens:
@@ -323,8 +337,12 @@ def exchange_google_code(auth_code, redirect_uri):
         # Get user info from Google
         user_url = f"https://www.googleapis.com/oauth2/v2/userinfo?access_token={tokens['access_token']}"
         user_response = requests.get(user_url)
-        user_data = user_response.json()
         
+        if user_response.status_code != 200:
+            logger.error(f"Google user info request failed with status {user_response.status_code}: {user_response.text}")
+            return None
+            
+        user_data = user_response.json()
         logger.info(f"Google user info: {user_data}")
         
         return {
@@ -338,6 +356,8 @@ def exchange_google_code(auth_code, redirect_uri):
         
     except Exception as e:
         logger.error(f"Google code exchange error: {e}")
+        import traceback
+        logger.error(f"Full traceback: {traceback.format_exc()}")
         return None
 
 def find_or_create_social_user(social_data, provider):
