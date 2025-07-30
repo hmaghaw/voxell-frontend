@@ -13,9 +13,10 @@ import { useToast } from "@/hooks/use-toast";
 import { getBusinessId } from "@/lib/auth";
 
 interface BusinessHours {
-  business_hours_id: number;
-  business_id: number;
-  day_of_week: number;
+  business_hours_id?: number;
+  business_id?: number;
+  day_number: number;
+  day_of_week: string;
   open_time: string | null;
   close_time: string | null;
   is_closed: boolean;
@@ -114,7 +115,7 @@ export default function BusinessHoursPage() {
   };
 
   const getHoursForDay = (dayId: number): BusinessHours | undefined => {
-    return businessHours?.data?.find((hours: BusinessHours) => hours.day_of_week === dayId);
+    return businessHours?.data?.find((hours: BusinessHours) => hours.day_number === dayId);
   };
 
   const handleEditHour = (hour: BusinessHours) => {
@@ -130,7 +131,7 @@ export default function BusinessHoursPage() {
     if (!editingHour) return;
     
     updateHoursMutation.mutate({
-      business_hours_id: editingHour.business_hours_id,
+      business_hours_id: editingHour.business_hours_id || editingHour.day_number,
       is_closed: editForm.is_closed,
       open_time: editForm.is_closed ? '' : editForm.open_time,
       close_time: editForm.is_closed ? '' : editForm.close_time,
@@ -229,17 +230,16 @@ export default function BusinessHoursPage() {
                 <TableRow>
                   <TableHead>Day</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Opening Time</TableHead>
-                  <TableHead>Closing Time</TableHead>
+                  <TableHead>Open Time</TableHead>
+                  <TableHead>Close Time</TableHead>
                   <TableHead>Total Hours</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-right">Edit</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {daysOfWeek.map((day) => {
-                  const hours = getHoursForDay(day.id);
-                  const isOpen = hours && !hours.is_closed;
-                  const totalHours = isOpen && hours?.open_time && hours?.close_time ?
+                {businessHours?.data?.map((hours: BusinessHours) => {
+                  const isOpen = !hours.is_closed;
+                  const totalHours = isOpen && hours.open_time && hours.close_time ?
                     (() => {
                       const open = new Date(`2000-01-01T${hours.open_time}`);
                       const close = new Date(`2000-01-01T${hours.close_time}`);
@@ -248,35 +248,28 @@ export default function BusinessHoursPage() {
                     })() : '-';
 
                   return (
-                    <TableRow key={day.id}>
+                    <TableRow key={hours.day_number}>
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
-                          <span className="text-muted-foreground">{day.name}</span>
+                          <span className="text-muted-foreground">{hours.day_of_week}</span>
                           <Badge variant="outline" className="text-xs text-muted-foreground">
-                            {day.short}
+                            {hours.day_of_week.substring(0, 3)}
                           </Badge>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Switch 
-                            checked={isOpen} 
-                            disabled 
-                            className="scale-75" 
-                          />
-                          <Badge variant={isOpen ? "default" : "secondary"}>
-                            {isOpen ? "Open" : "Closed"}
-                          </Badge>
-                        </div>
+                        <Badge variant={isOpen ? "default" : "secondary"}>
+                          {isOpen ? "Open" : "Closed"}
+                        </Badge>
                       </TableCell>
                       <TableCell>
-                        <span className={`${!isOpen ? 'text-muted-foreground' : ''}`}>
-                          {formatTime(hours?.open_time || null)}
+                        <span className={`${!isOpen ? 'text-muted-foreground' : 'font-medium'}`}>
+                          {isOpen && hours.open_time ? formatTime(hours.open_time) : '-'}
                         </span>
                       </TableCell>
                       <TableCell>
-                        <span className={`${!isOpen ? 'text-muted-foreground' : ''}`}>
-                          {formatTime(hours?.close_time || null)}
+                        <span className={`${!isOpen ? 'text-muted-foreground' : 'font-medium'}`}>
+                          {isOpen && hours.close_time ? formatTime(hours.close_time) : '-'}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -285,16 +278,14 @@ export default function BusinessHoursPage() {
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        {hours && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => handleEditHour(hours)}
-                            disabled={updateHoursMutation.isPending}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                        )}
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => handleEditHour(hours)}
+                          disabled={updateHoursMutation.isPending}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   );
@@ -313,7 +304,7 @@ export default function BusinessHoursPage() {
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Open Days</p>
                 <p className="text-2xl font-bold">
-                  {businessHours?.data?.filter((h: BusinessHours) => !h.is_closed).length || 0} / 7
+                  {businessHours?.data?.filter((h: BusinessHours) => !h.is_closed).length || 0} / {businessHours?.data?.length || 7}
                 </p>
               </div>
               <Calendar className="w-8 h-8 text-muted-foreground" />
@@ -384,7 +375,7 @@ export default function BusinessHoursPage() {
           <DialogHeader>
             <DialogTitle>Edit Business Hours</DialogTitle>
             <DialogDescription>
-              Update hours for {editingHour && daysOfWeek.find(d => d.id === editingHour.day_of_week)?.name}
+              Update hours for {editingHour?.day_of_week}
             </DialogDescription>
           </DialogHeader>
           
@@ -394,7 +385,7 @@ export default function BusinessHoursPage() {
               <div className="space-y-2">
                 <label className="text-sm font-medium text-muted-foreground">Day</label>
                 <div className="p-2 bg-muted rounded-md text-muted-foreground">
-                  {daysOfWeek.find(d => d.id === editingHour.day_of_week)?.name}
+                  {editingHour.day_of_week}
                 </div>
               </div>
 
