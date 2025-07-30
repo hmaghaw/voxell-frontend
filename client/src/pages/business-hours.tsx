@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getBusinessId } from "@/lib/auth";
 
 interface BusinessHours {
-  business_hours_id?: number;
+  business_hours_id: number;
   business_id?: number;
   day_number: number;
   day_of_week: string;
@@ -72,6 +72,15 @@ export default function BusinessHoursPage() {
       
       const data = await response.json();
       console.log('Business hours data:', data);
+      
+      // Add business_hours_id if not present (using day_number as fallback)
+      if (data.working_hours) {
+        data.working_hours = data.working_hours.map((hour: any, index: number) => ({
+          ...hour,
+          business_hours_id: hour.business_hours_id || (hour.day_number + 1) // Use day_number + 1 as ID if not provided
+        }));
+      }
+      
       return data;
     },
     enabled: !!businessId,
@@ -148,8 +157,10 @@ export default function BusinessHoursPage() {
   const handleSaveHour = () => {
     if (!editingHour) return;
     
+    console.log('Updating business hours with ID:', editingHour.business_hours_id);
+    
     updateHoursMutation.mutate({
-      business_hours_id: editingHour.business_hours_id || editingHour.day_number,
+      business_hours_id: editingHour.business_hours_id,
       is_closed: editForm.is_closed,
       open_time: editForm.is_closed ? '' : editForm.open_time,
       close_time: editForm.is_closed ? '' : editForm.close_time,
@@ -267,6 +278,8 @@ export default function BusinessHoursPage() {
 
                   return (
                     <TableRow key={hours.day_number}>
+                      {/* Hidden business_hours_id for reference */}
+                      <TableCell className="hidden">{hours.business_hours_id}</TableCell>
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
                           <span className="text-muted-foreground">{hours.day_of_week}</span>
@@ -399,6 +412,7 @@ export default function BusinessHoursPage() {
                 <label className="text-sm font-medium text-muted-foreground">Day</label>
                 <div className="p-2 bg-muted rounded-md text-muted-foreground">
                   {editingHour.day_of_week}
+                  <span className="ml-2 text-xs">(ID: {editingHour.business_hours_id})</span>
                 </div>
               </div>
 
