@@ -162,16 +162,16 @@ export const processOAuthCallback = async (
 };
 
 // Helper function to generate secure random state
-function generateState(): string {
+const generateState = (): string => {
   const array = new Uint8Array(16);
   crypto.getRandomValues(array);
   return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
-}
+};
 
 // Helper function to get social config
-function getSocialConfig(provider: 'google' | 'facebook' | 'apple') {
+const getSocialConfig = (provider: 'google' | 'facebook' | 'apple') => {
   return socialConfig[provider];
-}
+};
 
 // Handle social login success
 export const handleSocialLoginSuccess = (authResult: SocialAuthResult) => {
