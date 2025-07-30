@@ -175,12 +175,14 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           break;
       }
     } catch (error) {
-      // If it's a 403 error, show setup guide for Google
-      if (provider === 'google' && error instanceof Error && error.message.includes('403')) {
+      console.error('Social login error:', error);
+      
+      // Show setup guide for Google if there's any error
+      if (provider === 'google') {
         setIsSetupGuideOpen(true);
         toast({
           title: "OAuth Configuration Required",
-          description: "Please configure your redirect URIs in Google Cloud Console",
+          description: "Google OAuth needs to be configured. Click 'Setup Guide' for instructions.",
           variant: "destructive",
         });
       } else {

@@ -70,9 +70,15 @@ export interface SocialAuthResult {
 
 // Google OAuth handler
 export const handleGoogleLogin = async (): Promise<void> => {
+  const config = socialConfig.google;
+  
+  if (!config.clientId || config.clientId === 'your-google-client-id') {
+    throw new Error('Google OAuth not configured. Please set VITE_GOOGLE_CLIENT_ID environment variable.');
+  }
+
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-  authUrl.searchParams.append('client_id', socialConfig.google.clientId);
-  authUrl.searchParams.append('redirect_uri', socialConfig.google.redirectUri);
+  authUrl.searchParams.append('client_id', config.clientId);
+  authUrl.searchParams.append('redirect_uri', config.redirectUri);
   authUrl.searchParams.append('response_type', 'code');
   authUrl.searchParams.append('scope', 'openid email profile');
   authUrl.searchParams.append('state', generateState());
@@ -80,7 +86,7 @@ export const handleGoogleLogin = async (): Promise<void> => {
   // Store state for verification
   localStorage.setItem('google_oauth_state', authUrl.searchParams.get('state')!);
   
-  // Redirect to Google OAuth
+  // Use direct window redirect (not popup) to avoid iframe issues
   window.location.href = authUrl.toString();
 };
 
