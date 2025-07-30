@@ -148,19 +148,22 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       };
       
       console.log('📤 Payload being sent:', payload);
+      console.log('📤 JSON string:', JSON.stringify(payload));
       
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/auth/signup', {
+      const response = await fetch('http://0.0.0.0:5001/api/auth/signup', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'Origin': window.location.origin,
+          'ngrok-skip-browser-warning': 'true',
         },
         mode: 'cors',
-        credentials: 'include',
         body: JSON.stringify(payload),
       });
 
+      console.log('📤 Response status:', response.status);
+      console.log('📤 Response headers:', Object.fromEntries(response.headers));
+      
       if (response.ok) {
         const signupResult = await response.json();
         console.log('✅ Signup successful:', signupResult);
