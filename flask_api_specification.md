@@ -93,14 +93,29 @@ User-Agent: EliteWellnessSpa/1.0
 ```python
 from flask import Flask, request, jsonify
 from werkzeug.security import check_password_hash, generate_password_hash
+from flask_cors import CORS
 import jwt
 import datetime
 import hashlib
 import secrets
+import os
 from functools import wraps
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'your-secret-key-here'
+
+# **CRITICAL: Configure CORS for cross-domain requests**
+CORS(app, 
+     origins=[
+         "https://your-spa-frontend.com",  # Your production domain
+         "https://coffeehome.ca",          # Custom domain
+         "https://*.replit.app",           # Replit domains
+         "https://*.replit.dev",           # Replit dev domains
+         "http://localhost:*",             # Local development
+     ],
+     methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+     allow_headers=['Content-Type', 'Authorization', 'X-Domain', 'Accept', 'Origin'],
+     supports_credentials=True)
 
 # Password hashing configuration
 HASH_METHOD = 'pbkdf2:sha256'  # Strong hashing algorithm
@@ -365,6 +380,20 @@ DATABASE_URL=your_database_connection_string
 JWT_SECRET_KEY=your_super_secure_random_secret_key
 FLASK_ENV=production
 BCRYPT_ROUNDS=12
+
+# Google OAuth Configuration
+GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+GOOGLE_REDIRECT_URI=https://your-spa-frontend.com/auth/callback/google
+
+# CORS Configuration (comma-separated list)
+ALLOWED_ORIGINS=https://your-spa-frontend.com,https://coffeehome.ca,https://*.replit.app
+```
+
+### 5. **Flask Dependencies**
+```bash
+# Install required packages for your Flask API
+pip install flask flask-cors requests python-jose[cryptography] werkzeug
 ```
 
 ## Google OAuth User Storage

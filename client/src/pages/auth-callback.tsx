@@ -53,7 +53,11 @@ export default function AuthCallback() {
           headers: {
             'Content-Type': 'application/json',
             'X-Domain': window.location.hostname,
+            'Accept': 'application/json',
+            'Origin': window.location.origin,
           },
+          mode: 'cors',  // Enable CORS
+          credentials: 'include',  // Include cookies if needed
           body: JSON.stringify({
             provider: provider,
             code: code,
