@@ -38,7 +38,7 @@ export interface SocialLoginData {
 export const authenticateSecurely = async (credentials: SecureLoginData): Promise<AuthResponse> => {
   try {
     // Connect to your Flask authentication API
-    const response = await fetch('https://your-flask-api.com/api/auth/login', {
+    const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/auth/login', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

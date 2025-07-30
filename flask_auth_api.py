@@ -27,7 +27,7 @@ app.config['SECRET_KEY'] = os.getenv('JWT_SECRET_KEY', 'your-super-secure-secret
 # Configure CORS for cross-domain requests
 CORS(app, 
      origins=[
-         "https://your-spa-frontend.com",  # Your production domain
+         "https://1b508cc8-944c-4d37-9ed6-0934fa85b53c-00-2jwasb0kbfe30.spock.replit.dev",  # Your frontend domain
          "https://coffeehome.ca",          # Custom domain
          "https://*.replit.app",           # Replit domains
          "https://*.replit.dev",           # Replit dev domains
