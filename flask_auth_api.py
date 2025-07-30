@@ -126,9 +126,17 @@ def get_business_info(business_id):
         }
     return None
 
-@app.route('/api/auth/login', methods=['POST'])
+@app.route('/api/auth/login', methods=['POST', 'OPTIONS'])
 def login():
     """Email/password authentication endpoint"""
+    # Handle CORS preflight OPTIONS request
+    if request.method == 'OPTIONS':
+        response = jsonify({'status': 'OK'})
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Domain,Accept,Origin')
+        response.headers.add('Access-Control-Allow-Methods', 'POST,OPTIONS')
+        return response, 200
+    
     try:
         data = request.get_json()
         email = data.get('email')
@@ -198,9 +206,17 @@ def login():
             'message': 'Internal server error'
         }), 500
 
-@app.route('/api/auth/social/callback', methods=['POST'])
+@app.route('/api/auth/social/callback', methods=['POST', 'OPTIONS'])
 def social_callback():
     """Google OAuth callback endpoint"""
+    # Handle CORS preflight OPTIONS request
+    if request.method == 'OPTIONS':
+        response = jsonify({'status': 'OK'})
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Domain,Accept,Origin')
+        response.headers.add('Access-Control-Allow-Methods', 'POST,OPTIONS')
+        return response, 200
+    
     try:
         data = request.get_json()
         logger.info(f"Social callback received: {data}")
@@ -410,9 +426,13 @@ def create_social_user(social_data, provider):
 @app.route('/api/auth/signup', methods=['POST', 'OPTIONS'])
 def signup():
     """User registration endpoint"""
-    # Handle preflight request
+    # Handle CORS preflight OPTIONS request
     if request.method == 'OPTIONS':
-        return '', 200
+        response = jsonify({'status': 'OK'})
+        response.headers.add('Access-Control-Allow-Origin', '*')
+        response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Domain,Accept,Origin')
+        response.headers.add('Access-Control-Allow-Methods', 'POST,OPTIONS')
+        return response, 200
         
     try:
         data = request.get_json()
