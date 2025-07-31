@@ -288,15 +288,11 @@ export default function Calendar() {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                  <DropdownMenuItem asChild>
-                                    <div>
-                                      <AppointmentManager mode="reschedule" appointment={appointment} />
-                                    </div>
+                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                    <AppointmentManager mode="reschedule" appointment={appointment} />
                                   </DropdownMenuItem>
-                                  <DropdownMenuItem asChild>
-                                    <div>
-                                      <AppointmentManager mode="cancel" appointment={appointment} />
-                                    </div>
+                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                    <AppointmentManager mode="cancel" appointment={appointment} />
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
@@ -346,15 +342,11 @@ export default function Calendar() {
                                       </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
-                                      <DropdownMenuItem asChild>
-                                        <div>
-                                          <AppointmentManager mode="reschedule" appointment={appointment} />
-                                        </div>
+                                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                        <AppointmentManager mode="reschedule" appointment={appointment} />
                                       </DropdownMenuItem>
-                                      <DropdownMenuItem asChild>
-                                        <div>
-                                          <AppointmentManager mode="cancel" appointment={appointment} />
-                                        </div>
+                                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                        <AppointmentManager mode="cancel" appointment={appointment} />
                                       </DropdownMenuItem>
                                     </DropdownMenuContent>
                                   </DropdownMenu>
@@ -410,15 +402,11 @@ export default function Calendar() {
                                       </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
-                                      <DropdownMenuItem asChild>
-                                        <div>
-                                          <AppointmentManager mode="reschedule" appointment={appointment} />
-                                        </div>
+                                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                        <AppointmentManager mode="reschedule" appointment={appointment} />
                                       </DropdownMenuItem>
-                                      <DropdownMenuItem asChild>
-                                        <div>
-                                          <AppointmentManager mode="cancel" appointment={appointment} />
-                                        </div>
+                                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                        <AppointmentManager mode="cancel" appointment={appointment} />
                                       </DropdownMenuItem>
                                     </DropdownMenuContent>
                                   </DropdownMenu>
