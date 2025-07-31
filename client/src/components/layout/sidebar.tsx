@@ -14,12 +14,14 @@ import {
   Languages,
   Briefcase,
   Clock,
-  Database
+  Database,
+  PhoneCall
 } from "lucide-react";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
   { name: "Calendar", href: "/calendar", icon: Calendar },
+  { name: "Call Conversations", href: "/call-conversations", icon: PhoneCall },
   { name: "Voice Analytics", href: "/voice-analytics", icon: Radio },
   { name: "Call Insights", href: "/call-insights", icon: Phone },
   { name: "Sentiment Analysis", href: "/sentiment-analysis", icon: Heart },

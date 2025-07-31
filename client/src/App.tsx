@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import Login from "@/pages/login";
 import Dashboard from "@/pages/dashboard";
 import Calendar from "@/pages/calendar";
+import CallConversations from "@/pages/call-conversations";
 import VoiceAnalytics from "@/pages/voice-analytics";
 import CallInsights from "@/pages/call-insights";
 import SentimentAnalysis from "@/pages/sentiment-analysis";
@@ -96,6 +97,7 @@ function Router() {
             <Switch>
               <Route path="/" component={Dashboard} />
               <Route path="/calendar" component={Calendar} />
+              <Route path="/call-conversations" component={CallConversations} />
               <Route path="/voice-analytics" component={VoiceAnalytics} />
               <Route path="/call-insights" component={CallInsights} />
               <Route path="/sentiment-analysis" component={SentimentAnalysis} />

@@ -120,6 +120,10 @@ The application follows a modern frontend-first architecture with external API i
 ## Recent Changes
 
 ### January 31, 2025
+- **Call Conversations System**: Built complete call management interface with scrollable call list and conversation viewer
+- **Call History Integration**: Connected to Flask API endpoints for call metadata and conversation transcripts
+- **Interactive Call Records**: Clickable table rows with customer names, timestamps, duration, and call direction
+- **Conversation Popup**: Modal dialog displaying full call transcripts with speaker identification and timestamps
 - **Comprehensive Appointment Calendar**: Built visual day/week/month calendar views displaying appointments in proper date grids
 - **Calendar API Integration**: Connected to Flask API with date range filtering for appointment data retrieval
 - **Appointment Management System**: Created user-friendly components for creating, rescheduling, and canceling appointments
