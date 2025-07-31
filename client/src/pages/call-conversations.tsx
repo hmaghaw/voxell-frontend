@@ -17,6 +17,7 @@ import { format } from "date-fns";
 interface CallRecord {
   call_sid: string;
   customer_name: string;
+  customer_phone: string;
   call_start: string | null;
   call_end: string | null;
   call_duration: number | null;
@@ -440,6 +441,12 @@ export default function CallConversations() {
                     </TableHead>
                     <TableHead>
                       <div className="flex items-center gap-2">
+                        <Phone className="w-4 h-4" />
+                        Customer Phone
+                      </div>
+                    </TableHead>
+                    <TableHead>
+                      <div className="flex items-center gap-2">
                         <Clock className="w-4 h-4" />
                         Call Start
                       </div>
@@ -479,6 +486,9 @@ export default function CallConversations() {
                     >
                       <TableCell className="font-medium">
                         {call.customer_name?.trim() || 'Unknown Customer'}
+                      </TableCell>
+                      <TableCell>
+                        {call.customer_phone || 'N/A'}
                       </TableCell>
                       <TableCell>
                         {call.call_start ? formatDateTime(call.call_start) : formatDateTime(call.created_at || null)}
@@ -529,6 +539,9 @@ export default function CallConversations() {
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
                       <strong>Customer:</strong> {selectedCall.customer_name?.trim() || 'Unknown Customer'}
+                    </div>
+                    <div>
+                      <strong>Phone:</strong> {selectedCall.customer_phone || 'N/A'}
                     </div>
                     <div>
                       <strong>Duration:</strong> {formatDuration(selectedCall.call_duration)}
