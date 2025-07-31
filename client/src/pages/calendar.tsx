@@ -125,6 +125,12 @@ export default function Calendar() {
     });
   };
 
+  // Function to handle date click and switch to day view
+  const handleDateClick = (date: Date) => {
+    setCurrentDate(date);
+    setViewType('day');
+  };
+
   // Generate calendar grid days
   const getCalendarDays = () => {
     if (viewType === 'month') {
@@ -173,15 +179,15 @@ export default function Calendar() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto px-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <CalendarIcon className="w-8 h-8" />
+          <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+            <CalendarIcon className="w-6 h-6 md:w-8 md:h-8" />
             Appointment Calendar
           </h1>
-          <p className="text-muted-foreground mt-2">
+          <p className="text-muted-foreground mt-1 md:mt-2 text-sm md:text-base">
             View and manage your appointments in daily, weekly, or monthly views
           </p>
         </div>
@@ -205,7 +211,7 @@ export default function Calendar() {
                 <ChevronLeft className="w-4 h-4" />
               </Button>
               
-              <CardTitle className="text-xl">
+              <CardTitle className="text-lg md:text-xl">
                 {viewType === 'day' && format(currentDate, 'EEEE, MMMM d, yyyy')}
                 {viewType === 'week' && `${format(startOfWeek(currentDate), 'MMM d')} - ${format(endOfWeek(currentDate), 'MMM d, yyyy')}`}
                 {viewType === 'month' && format(currentDate, 'MMMM yyyy')}
@@ -222,7 +228,7 @@ export default function Calendar() {
 
             {/* View Controls */}
             <Select value={viewType} onValueChange={(value: ViewType) => setViewType(value)}>
-              <SelectTrigger className="w-32">
+              <SelectTrigger className="w-28 md:w-32 text-sm md:text-base">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -315,7 +321,7 @@ export default function Calendar() {
                 <div className="grid grid-cols-7 gap-1 min-w-[700px]">
                   {/* Week header */}
                   {calendarDays.map((day) => (
-                    <div key={day.toISOString()} className="p-2 text-center border-b">
+                    <div key={day.toISOString()} className="p-2 text-center border-b cursor-pointer hover:bg-muted/50" onClick={() => handleDateClick(day)}>
                       <div className="text-sm font-medium">{format(day, 'EEE')}</div>
                       <div className={`text-lg ${isToday(day) ? 'bg-blue-500 text-white rounded-full w-8 h-8 flex items-center justify-center mx-auto' : ''}`}>
                         {format(day, 'd')}
@@ -324,7 +330,7 @@ export default function Calendar() {
                   ))}
                   {/* Week content */}
                   {calendarDays.map((day) => (
-                    <div key={`content-${day.toISOString()}`} className="min-h-[120px] p-1 border-r border-b">
+                    <div key={`content-${day.toISOString()}`} className="min-h-[120px] p-1 border-r border-b cursor-pointer hover:bg-muted/50" onClick={() => handleDateClick(day)}>
                       <div className="space-y-1">
                         {getAppointmentsForDate(day)
                           .sort((a: any, b: any) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
@@ -382,8 +388,8 @@ export default function Calendar() {
                   ))}
                   {/* Month content */}
                   {calendarDays.map((day) => (
-                    <div key={day.toISOString()} className={`min-h-[100px] p-1 border-r border-b ${!isSameMonth(day, currentDate) ? 'bg-gray-50 dark:bg-gray-800' : ''}`}>
-                      <div className={`text-sm mb-1 ${isToday(day) ? 'bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center' : !isSameMonth(day, currentDate) ? 'text-muted-foreground' : ''}`}>
+                    <div key={day.toISOString()} className={`min-h-[100px] p-1 border-r border-b cursor-pointer hover:bg-muted/50 ${!isSameMonth(day, currentDate) ? 'bg-gray-50 dark:bg-gray-800' : ''}`} onClick={() => handleDateClick(day)}>
+                      <div className={`text-sm mb-1 cursor-pointer ${isToday(day) ? 'bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center' : !isSameMonth(day, currentDate) ? 'text-muted-foreground' : ''}`}>
                         {format(day, 'd')}
                       </div>
                       <div className="space-y-1">
