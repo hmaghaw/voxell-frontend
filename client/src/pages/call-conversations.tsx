@@ -13,17 +13,25 @@ import { format } from "date-fns";
 interface CallRecord {
   call_sid: string;
   customer_name: string;
-  call_start: string;
-  call_end: string;
-  call_duration: number;
+  call_start: string | null;
+  call_end: string | null;
+  call_duration: number | null;
   communication_channel: string;
   direction: string;
+  call_status?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 interface ConversationMessage {
-  speaker: string;
-  message: string;
-  timestamp?: string;
+  call_conversation_id?: number;
+  call_sid?: string;
+  content: string;
+  created_at?: string;
+  function_call?: any;
+  name?: string;
+  role: string;
+  updated_at?: string;
 }
 
 export default function CallConversations() {
@@ -89,13 +97,15 @@ export default function CallConversations() {
     enabled: !!selectedCall?.call_sid && isConversationOpen,
   });
 
-  const formatDuration = (seconds: number) => {
+  const formatDuration = (seconds: number | null) => {
+    if (!seconds || seconds === null) return 'N/A';
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const formatDateTime = (dateString: string) => {
+  const formatDateTime = (dateString: string | null) => {
+    if (!dateString || dateString === null) return 'N/A';
     try {
       return format(new Date(dateString), 'MMM d, yyyy h:mm a');
     } catch {
@@ -224,13 +234,13 @@ export default function CallConversations() {
                       onClick={() => handleRowClick(call)}
                     >
                       <TableCell className="font-medium">
-                        {call.customer_name || 'Unknown Customer'}
+                        {call.customer_name?.trim() || 'Unknown Customer'}
                       </TableCell>
                       <TableCell>
-                        {formatDateTime(call.call_start)}
+                        {call.call_start ? formatDateTime(call.call_start) : formatDateTime(call.created_at || null)}
                       </TableCell>
                       <TableCell>
-                        {formatDateTime(call.call_end)}
+                        {call.call_end ? formatDateTime(call.call_end) : formatDateTime(call.updated_at || null)}
                       </TableCell>
                       <TableCell>
                         <Badge variant="secondary">
@@ -274,16 +284,16 @@ export default function CallConversations() {
                 <CardContent className="pt-4">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <strong>Customer:</strong> {selectedCall.customer_name}
+                      <strong>Customer:</strong> {selectedCall.customer_name?.trim() || 'Unknown Customer'}
                     </div>
                     <div>
                       <strong>Duration:</strong> {formatDuration(selectedCall.call_duration)}
                     </div>
                     <div>
-                      <strong>Start:</strong> {formatDateTime(selectedCall.call_start)}
+                      <strong>Start:</strong> {selectedCall.call_start ? formatDateTime(selectedCall.call_start) : formatDateTime(selectedCall.created_at || null)}
                     </div>
                     <div>
-                      <strong>End:</strong> {formatDateTime(selectedCall.call_end)}
+                      <strong>End:</strong> {selectedCall.call_end ? formatDateTime(selectedCall.call_end) : formatDateTime(selectedCall.updated_at || null)}
                     </div>
                     <div>
                       <strong>Channel:</strong> {selectedCall.communication_channel}
@@ -315,19 +325,19 @@ export default function CallConversations() {
                     ) : (
                       <div className="space-y-4">
                         {conversation.map((message: ConversationMessage, index: number) => (
-                          <div key={index} className="border-l-2 border-muted pl-4 py-2">
+                          <div key={message.call_conversation_id || index} className="border-l-2 border-muted pl-4 py-2">
                             <div className="flex items-center gap-2 mb-1">
-                              <Badge variant={message.speaker?.toLowerCase() === 'customer' ? 'default' : 'secondary'}>
-                                {message.speaker || 'Unknown'}
+                              <Badge variant={message.role?.toLowerCase() === 'user' ? 'default' : 'secondary'}>
+                                {message.role === 'user' ? 'Customer' : message.role === 'assistant' ? 'Assistant' : message.role || 'Unknown'}
                               </Badge>
-                              {message.timestamp && (
+                              {message.created_at && (
                                 <span className="text-xs text-muted-foreground">
-                                  {formatDateTime(message.timestamp)}
+                                  {formatDateTime(message.created_at)}
                                 </span>
                               )}
                             </div>
                             <p className="text-sm leading-relaxed">
-                              {message.message || 'No message content'}
+                              {message.content || 'No message content'}
                             </p>
                           </div>
                         ))}
