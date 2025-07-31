@@ -92,24 +92,28 @@ export default function Calendar() {
 
   const formatTime = (dateTimeString: string) => {
     try {
-      const date = parseISO(dateTimeString);
+      // Handle the GMT format from API like "Tue, 15 Jul 2025 13:00:00 GMT"
+      const date = new Date(dateTimeString);
       return format(date, 'h:mm a');
     } catch (error) {
+      console.error('Error formatting time:', dateTimeString, error);
       return dateTimeString;
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
-      case 'scheduled': return 'bg-blue-100 text-blue-800';
-      case 'confirmed': return 'bg-green-100 text-green-800';
-      case 'completed': return 'bg-gray-100 text-gray-800';
-      case 'cancelled': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'scheduled': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
+      case 'confirmed': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+      case 'completed': return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
+      case 'cancelled': 
+      case 'canceled': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
     }
   };
 
-  const appointments = appointmentsData?.appointments || [];
+  // Handle the API response - it returns an array directly, not wrapped in an object
+  const appointments = Array.isArray(appointmentsData) ? appointmentsData : [];
 
   if (!businessId) {
     return (
@@ -227,7 +231,7 @@ export default function Calendar() {
               </div>
             ) : (
               <div className="space-y-4">
-                {appointments.map((appointment: Appointment) => (
+                {appointments.map((appointment: any) => (
                   <div
                     key={appointment.appointment_id}
                     className="flex items-center justify-between p-4 border rounded-lg hover:shadow-sm transition-shadow"
@@ -247,11 +251,11 @@ export default function Calendar() {
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4 text-muted-foreground" />
                           <span className="font-medium">
-                            {appointment.customer_name || `Customer ${appointment.customer_id}`}
+                            {(appointment as any).customer_full_name || (appointment as any).customer_first_name || `Customer ${appointment.customer_id}`}
                           </span>
-                          {appointment.customer_phone && (
+                          {(appointment as any).customer_email && (
                             <span className="text-sm text-muted-foreground">
-                              ({appointment.customer_phone})
+                              ({(appointment as any).customer_email})
                             </span>
                           )}
                         </div>
@@ -259,15 +263,24 @@ export default function Calendar() {
                         <div className="flex items-center gap-2">
                           <Briefcase className="w-4 h-4 text-muted-foreground" />
                           <span className="text-sm">
-                            {appointment.service_name || `Service ${appointment.service_id}`}
+                            {(appointment as any).service_name || `Service ${appointment.service_id}`}
                           </span>
+                          {(appointment as any).service_description && (
+                            <span className="text-xs text-muted-foreground ml-1">
+                              - {(appointment as any).service_description}
+                            </span>
+                          )}
                         </div>
                         
                         {appointment.notes && (
                           <div className="text-sm text-muted-foreground mt-1">
-                            {appointment.notes}
+                            Note: {appointment.notes}
                           </div>
                         )}
+                        
+                        <div className="text-xs text-muted-foreground mt-1">
+                          {format(new Date(appointment.start_time), 'EEEE, MMMM d, yyyy')}
+                        </div>
                       </div>
                     </div>
                     
@@ -308,7 +321,7 @@ export default function Calendar() {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Scheduled</p>
                   <p className="text-2xl font-bold text-blue-600">
-                    {appointments.filter((a: Appointment) => a.status.toLowerCase() === 'scheduled').length}
+                    {appointments.filter((a: any) => a.status.toLowerCase() === 'scheduled').length}
                   </p>
                 </div>
                 <Clock className="w-8 h-8 text-blue-600" />
@@ -322,7 +335,7 @@ export default function Calendar() {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Confirmed</p>
                   <p className="text-2xl font-bold text-green-600">
-                    {appointments.filter((a: Appointment) => a.status.toLowerCase() === 'confirmed').length}
+                    {appointments.filter((a: any) => a.status.toLowerCase() === 'confirmed').length}
                   </p>
                 </div>
                 <User className="w-8 h-8 text-green-600" />
@@ -336,7 +349,7 @@ export default function Calendar() {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Completed</p>
                   <p className="text-2xl font-bold text-gray-600">
-                    {appointments.filter((a: Appointment) => a.status.toLowerCase() === 'completed').length}
+                    {appointments.filter((a: any) => a.status.toLowerCase() === 'completed').length}
                   </p>
                 </div>
                 <Briefcase className="w-8 h-8 text-gray-600" />
