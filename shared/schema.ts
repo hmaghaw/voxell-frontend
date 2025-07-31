@@ -36,9 +36,26 @@ export interface Appointment {
   business_id: number;
   customer_id: number;
   service_id: number;
-  appointment_date: string;
+  start_time: string; // datetime string
+  end_time: string; // datetime string
   status: string;
   notes?: string;
+  // Additional fields from API response
+  customer_name?: string;
+  service_name?: string;
+  customer_phone?: string;
+}
+
+export interface AppointmentRequest {
+  business_id: number;
+  start_date?: string; // YYYY-MM-DD format
+  end_date?: string; // YYYY-MM-DD format
+  status?: string; // optional filter
+}
+
+export interface AppointmentResponse {
+  business_id: number;
+  appointments: Appointment[];
 }
 
 export interface ServicesResponse {
