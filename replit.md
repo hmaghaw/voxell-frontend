@@ -140,9 +140,10 @@ The application follows a modern frontend-first architecture with external API i
 - **Interactive Calendar Features**: Hover actions, dropdown menus, and proper status handling for appointments
 - **Visual Appointment Display**: Color-coded status badges, proper time formatting, and responsive grid layouts
 - **Comprehensive Dashboard**: Built complete business overview with Today's Overview Panel, Call Summary, Customer Insights, and Service Performance
+- **Daily Schedule Integration**: Enhanced Today's Overview with detailed daily schedule showing today's appointments with times, customer names, services, and status
 - **Real-time Metrics**: Dashboard displays live data from all API endpoints with key performance indicators and trends
 - **Data Integration**: Seamlessly connects appointments, calls, customers, and services data for comprehensive business intelligence
-- **Interactive Navigation**: Dashboard provides quick access to all major sections with contextual action buttons
+- **Streamlined Navigation**: Dashboard provides quick access to all major sections with focused "View All" links (removed "New Appointment" button per user request)
 
 ### January 30, 2025
 - **Google OAuth Successfully Configured**: Google authentication now working with Replit domain

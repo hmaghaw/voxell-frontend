@@ -309,10 +309,6 @@ export default function Dashboard() {
             Business overview and key metrics for {format(now, 'MMMM d, yyyy')}
           </p>
         </div>
-        <Button onClick={() => setLocation('/calendar')} className="flex items-center gap-2">
-          <Plus className="w-4 h-4" />
-          New Appointment
-        </Button>
       </div>
 
       {/* Key Metrics Row */}
@@ -376,45 +372,89 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-medium">Upcoming Appointments</h3>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setLocation('/calendar')}
-                  className="flex items-center gap-1"
-                >
-                  <Eye className="w-4 h-4" />
-                  View All
-                </Button>
-              </div>
-              
-              {upcomingAppointments.length === 0 ? (
-                <div className="text-center py-6 text-muted-foreground">
-                  <Calendar className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">No upcoming appointments</p>
+              {/* Daily Schedule Section */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-medium">Daily Schedule</h3>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setLocation('/calendar')}
+                    className="flex items-center gap-1"
+                  >
+                    <Eye className="w-4 h-4" />
+                    View All
+                  </Button>
                 </div>
-              ) : (
-                <ScrollArea className="h-48">
-                  <div className="space-y-2">
-                    {upcomingAppointments.map((apt: Appointment) => (
-                      <div key={apt.appointment_id} className="flex items-center justify-between p-3 border rounded-lg">
-                        <div className="flex-1">
-                          <div className="font-medium">
-                            {apt.customer_first_name} {apt.customer_last_name}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            {apt.service_name} • {formatTime(apt.start_time)}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {getStatusBadge(apt.status)}
-                        </div>
-                      </div>
-                    ))}
+                
+                {todayAppointments.length === 0 ? (
+                  <div className="text-center py-6 text-muted-foreground bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <Calendar className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No appointments scheduled for today</p>
                   </div>
-                </ScrollArea>
-              )}
+                ) : (
+                  <ScrollArea className="h-64">
+                    <div className="space-y-2">
+                      {todayAppointments.map((apt: Appointment) => (
+                        <div key={apt.appointment_id} className="flex items-center justify-between p-3 border rounded-lg bg-white dark:bg-gray-900">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <div className="font-medium text-blue-600 dark:text-blue-400 text-sm">
+                                {formatTime(apt.start_time)}
+                              </div>
+                              <div className="w-1 h-4 bg-blue-200 dark:bg-blue-800 rounded"></div>
+                              <div className="font-medium">
+                                {apt.customer_first_name} {apt.customer_last_name}
+                              </div>
+                            </div>
+                            <div className="text-sm text-muted-foreground ml-16">
+                              {apt.service_name || `Service ID: ${apt.service_id}`}
+                            </div>
+                            {apt.notes && (
+                              <div className="text-xs text-muted-foreground ml-16 mt-1">
+                                Note: {apt.notes}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {getStatusBadge(apt.status)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                )}
+              </div>
+
+              {/* Upcoming Appointments (Next Few Days) */}
+              <div className="border-t pt-4">
+                <h4 className="font-medium mb-2">Upcoming Appointments</h4>
+                {upcomingAppointments.length === 0 ? (
+                  <div className="text-center py-4 text-muted-foreground">
+                    <p className="text-sm">No upcoming appointments</p>
+                  </div>
+                ) : (
+                  <ScrollArea className="h-32">
+                    <div className="space-y-2">
+                      {upcomingAppointments.slice(0, 3).map((apt: Appointment) => (
+                        <div key={apt.appointment_id} className="flex items-center justify-between p-2 border rounded text-sm">
+                          <div className="flex-1">
+                            <div className="font-medium">
+                              {apt.customer_first_name} {apt.customer_last_name}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {format(new Date(apt.start_time), 'MMM d')} • {formatTime(apt.start_time)} • {apt.service_name || `Service ${apt.service_id}`}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            {getStatusBadge(apt.status)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                )}
+              </div>
 
               {todayNoShows.length > 0 && (
                 <div className="border-t pt-4">
