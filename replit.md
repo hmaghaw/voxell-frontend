@@ -144,6 +144,8 @@ The application follows a modern frontend-first architecture with external API i
 - **Real-time Metrics**: Dashboard displays live data from all API endpoints with key performance indicators and trends
 - **Data Integration**: Seamlessly connects appointments, calls, customers, and services data for comprehensive business intelligence
 - **Streamlined Navigation**: Dashboard provides quick access to all major sections with focused "View All" links (removed "New Appointment" button per user request)
+- **Menu Reorganization**: Reordered sidebar navigation to prioritize core business functions: Dashboard, Calendar, Customers, Services, Call Conversations, Business Hours, Phone Numbers, Translations, Settings
+- **Removed Call Insights**: Eliminated Call Insights menu item to focus on essential business operations and reduce navigation complexity
 
 ### January 30, 2025
 - **Google OAuth Successfully Configured**: Google authentication now working with Replit domain

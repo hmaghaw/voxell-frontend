@@ -17,13 +17,12 @@ import {
 const navigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
   { name: "Calendar", href: "/calendar", icon: Calendar },
-  { name: "Call Conversations", href: "/call-conversations", icon: PhoneCall },
-  { name: "Call Insights", href: "/call-insights", icon: Phone },
-  { name: "Translations", href: "/translations", icon: Languages },
+  { name: "Customers", href: "/customers", icon: Users },
   { name: "Services", href: "/services", icon: Briefcase },
+  { name: "Call Conversations", href: "/call-conversations", icon: PhoneCall },
   { name: "Business Hours", href: "/business-hours", icon: Clock },
   { name: "Phone Numbers", href: "/business-phones", icon: Phone },
-  { name: "Customers", href: "/customers", icon: Users },
+  { name: "Translations", href: "/translations", icon: Languages },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
