@@ -72,15 +72,6 @@ export default function BusinessHoursPage() {
       
       const data = await response.json();
       console.log('Business hours data:', data);
-      
-      // Add business_hours_id if not present (using day_number as fallback)
-      if (data.working_hours) {
-        data.working_hours = data.working_hours.map((hour: any, index: number) => ({
-          ...hour,
-          business_hours_id: hour.business_hours_id || (hour.day_number + 1) // Use day_number + 1 as ID if not provided
-        }));
-      }
-      
       return data;
     },
     enabled: !!businessId,
@@ -412,7 +403,6 @@ export default function BusinessHoursPage() {
                 <label className="text-sm font-medium text-muted-foreground">Day</label>
                 <div className="p-2 bg-muted rounded-md text-muted-foreground">
                   {editingHour.day_of_week}
-                  <span className="ml-2 text-xs">(ID: {editingHour.business_hours_id})</span>
                 </div>
               </div>
 
