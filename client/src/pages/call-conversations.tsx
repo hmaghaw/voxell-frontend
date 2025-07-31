@@ -218,11 +218,25 @@ export default function CallConversations() {
   };
 
   const updateChannelFilter = (channel: string) => {
-    setFilters(prev => ({ ...prev, communication_channel: channel }));
+    if (channel === "all") {
+      setFilters(prev => {
+        const { communication_channel, ...rest } = prev;
+        return rest;
+      });
+    } else {
+      setFilters(prev => ({ ...prev, communication_channel: channel }));
+    }
   };
 
   const updateDirectionFilter = (direction: string) => {
-    setFilters(prev => ({ ...prev, direction: direction }));
+    if (direction === "all") {
+      setFilters(prev => {
+        const { direction: dir, ...rest } = prev;
+        return rest;
+      });
+    } else {
+      setFilters(prev => ({ ...prev, direction: direction }));
+    }
   };
 
   const hasActiveFilters = Object.keys(filters).length > 0 || customerSearch || dateFrom || dateTo;
@@ -321,24 +335,24 @@ export default function CallConversations() {
         <CardContent>
           <div className="flex flex-wrap gap-2">
             {/* Channel Filter */}
-            <Select value={filters.communication_channel || ""} onValueChange={updateChannelFilter}>
+            <Select value={filters.communication_channel || "all"} onValueChange={updateChannelFilter}>
               <SelectTrigger className="w-32">
                 <SelectValue placeholder="Channel" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Channels</SelectItem>
+                <SelectItem value="all">All Channels</SelectItem>
                 <SelectItem value="phone">Phone</SelectItem>
                 <SelectItem value="sms">SMS</SelectItem>
               </SelectContent>
             </Select>
             
             {/* Direction Filter */}
-            <Select value={filters.direction || ""} onValueChange={updateDirectionFilter}>
+            <Select value={filters.direction || "all"} onValueChange={updateDirectionFilter}>
               <SelectTrigger className="w-32">
                 <SelectValue placeholder="Direction" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Directions</SelectItem>
+                <SelectItem value="all">All Directions</SelectItem>
                 <SelectItem value="inbound">Inbound</SelectItem>
                 <SelectItem value="outbound">Outbound</SelectItem>
               </SelectContent>
