@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getBusinessId } from "@/lib/auth";
 import { Appointment, AppointmentRequest } from "@shared/schema";
-import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addWeeks, addMonths, subDays, subWeeks, subMonths, isSameDay, parseISO, startOfDay, endOfDay } from "date-fns";
+import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addWeeks, addMonths, subDays, subWeeks, subMonths, isSameDay, parseISO, startOfDay, endOfDay, eachDayOfInterval, isToday, isSameMonth } from "date-fns";
 
 type ViewType = 'day' | 'week' | 'month';
 
@@ -115,6 +115,33 @@ export default function Calendar() {
   // Handle the API response - it returns an array directly, not wrapped in an object
   const appointments = Array.isArray(appointmentsData) ? appointmentsData : [];
 
+  // Helper function to get appointments for a specific date
+  const getAppointmentsForDate = (date: Date) => {
+    return appointments.filter((appointment: any) => {
+      const appointmentDate = new Date(appointment.start_time);
+      return isSameDay(appointmentDate, date);
+    });
+  };
+
+  // Generate calendar grid days
+  const getCalendarDays = () => {
+    if (viewType === 'month') {
+      const monthStart = startOfMonth(currentDate);
+      const monthEnd = endOfMonth(currentDate);
+      const calendarStart = startOfWeek(monthStart);
+      const calendarEnd = endOfWeek(monthEnd);
+      return eachDayOfInterval({ start: calendarStart, end: calendarEnd });
+    } else if (viewType === 'week') {
+      const weekStart = startOfWeek(currentDate);
+      const weekEnd = endOfWeek(currentDate);
+      return eachDayOfInterval({ start: weekStart, end: weekEnd });
+    } else {
+      return [currentDate]; // day view
+    }
+  };
+
+  const calendarDays = getCalendarDays();
+
   if (!businessId) {
     return (
       <div className="container mx-auto p-6">
@@ -212,88 +239,130 @@ export default function Calendar() {
         </Card>
       )}
 
-      {/* Appointments Display */}
+      {/* Calendar Grid */}
       {!isLoading && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Briefcase className="w-5 h-5" />
-              Appointments
+              {viewType === 'day' ? 'Daily Schedule' : 
+               viewType === 'week' ? 'Weekly Calendar' : 'Monthly Calendar'}
               <Badge variant="outline" className="ml-2">
-                {appointments.length} total
+                {appointments.length} appointments
               </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {appointments.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                No appointments found for the selected {viewType}.
-              </div>
-            ) : (
+            {/* Day View */}
+            {viewType === 'day' && (
               <div className="space-y-4">
-                {appointments.map((appointment: any) => (
-                  <div
-                    key={appointment.appointment_id}
-                    className="flex items-center justify-between p-4 border rounded-lg hover:shadow-sm transition-shadow"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="flex flex-col items-center">
-                        <Clock className="w-4 h-4 text-muted-foreground mb-1" />
-                        <div className="text-sm font-medium">
-                          {formatTime(appointment.start_time)}
+                {getAppointmentsForDate(currentDate).length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No appointments for {format(currentDate, 'EEEE, MMMM d, yyyy')}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {getAppointmentsForDate(currentDate)
+                      .sort((a: any, b: any) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
+                      .map((appointment: any) => (
+                        <div key={appointment.appointment_id} className="flex items-center gap-4 p-4 border rounded-lg hover:shadow-sm transition-shadow">
+                          <div className="flex flex-col items-center min-w-[60px]">
+                            <div className="text-sm font-medium">{formatTime(appointment.start_time)}</div>
+                            <div className="text-xs text-muted-foreground">{formatTime(appointment.end_time)}</div>
+                          </div>
+                          <div className="flex-1">
+                            <div className="font-medium">{appointment.customer_full_name || appointment.customer_first_name}</div>
+                            <div className="text-sm text-muted-foreground">{appointment.service_name || `Service ${appointment.service_id}`}</div>
+                            {appointment.notes && <div className="text-xs text-muted-foreground mt-1">{appointment.notes}</div>}
+                          </div>
+                          <Badge className={getStatusColor(appointment.status)}>{appointment.status}</Badge>
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {formatTime(appointment.end_time)}
-                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Week View */}
+            {viewType === 'week' && (
+              <div className="overflow-x-auto">
+                <div className="grid grid-cols-7 gap-1 min-w-[700px]">
+                  {/* Week header */}
+                  {calendarDays.map((day) => (
+                    <div key={day.toISOString()} className="p-2 text-center border-b">
+                      <div className="text-sm font-medium">{format(day, 'EEE')}</div>
+                      <div className={`text-lg ${isToday(day) ? 'bg-blue-500 text-white rounded-full w-8 h-8 flex items-center justify-center mx-auto' : ''}`}>
+                        {format(day, 'd')}
                       </div>
-                      
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                          <User className="w-4 h-4 text-muted-foreground" />
-                          <span className="font-medium">
-                            {(appointment as any).customer_full_name || (appointment as any).customer_first_name || `Customer ${appointment.customer_id}`}
-                          </span>
-                          {(appointment as any).customer_email && (
-                            <span className="text-sm text-muted-foreground">
-                              ({(appointment as any).customer_email})
-                            </span>
-                          )}
-                        </div>
-                        
-                        <div className="flex items-center gap-2">
-                          <Briefcase className="w-4 h-4 text-muted-foreground" />
-                          <span className="text-sm">
-                            {(appointment as any).service_name || `Service ${appointment.service_id}`}
-                          </span>
-                          {(appointment as any).service_description && (
-                            <span className="text-xs text-muted-foreground ml-1">
-                              - {(appointment as any).service_description}
-                            </span>
-                          )}
-                        </div>
-                        
-                        {appointment.notes && (
-                          <div className="text-sm text-muted-foreground mt-1">
-                            Note: {appointment.notes}
+                    </div>
+                  ))}
+                  {/* Week content */}
+                  {calendarDays.map((day) => (
+                    <div key={`content-${day.toISOString()}`} className="min-h-[120px] p-1 border-r border-b">
+                      <div className="space-y-1">
+                        {getAppointmentsForDate(day)
+                          .sort((a: any, b: any) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
+                          .slice(0, 3) // Show max 3 appointments per day in week view
+                          .map((appointment: any) => (
+                            <div key={appointment.appointment_id} className="text-xs p-1 rounded bg-blue-100 dark:bg-blue-900 hover:bg-blue-200 dark:hover:bg-blue-800 cursor-pointer">
+                              <div className="font-medium truncate">
+                                {formatTime(appointment.start_time)} {appointment.customer_first_name}
+                              </div>
+                              <div className="text-muted-foreground truncate">
+                                {appointment.service_name || `Service ${appointment.service_id}`}
+                              </div>
+                            </div>
+                          ))}
+                        {getAppointmentsForDate(day).length > 3 && (
+                          <div className="text-xs text-muted-foreground text-center">
+                            +{getAppointmentsForDate(day).length - 3} more
                           </div>
                         )}
-                        
-                        <div className="text-xs text-muted-foreground mt-1">
-                          {format(new Date(appointment.start_time), 'EEEE, MMMM d, yyyy')}
-                        </div>
                       </div>
                     </div>
-                    
-                    <div className="flex items-center gap-2">
-                      <Badge className={getStatusColor(appointment.status)}>
-                        {appointment.status}
-                      </Badge>
-                      <div className="text-xs text-muted-foreground">
-                        ID: {appointment.appointment_id}
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Month View */}
+            {viewType === 'month' && (
+              <div className="overflow-x-auto">
+                <div className="grid grid-cols-7 gap-1 min-w-[700px]">
+                  {/* Month header */}
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                    <div key={day} className="p-2 text-center font-medium border-b">
+                      {day}
+                    </div>
+                  ))}
+                  {/* Month content */}
+                  {calendarDays.map((day) => (
+                    <div key={day.toISOString()} className={`min-h-[100px] p-1 border-r border-b ${!isSameMonth(day, currentDate) ? 'bg-gray-50 dark:bg-gray-800' : ''}`}>
+                      <div className={`text-sm mb-1 ${isToday(day) ? 'bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center' : !isSameMonth(day, currentDate) ? 'text-muted-foreground' : ''}`}>
+                        {format(day, 'd')}
+                      </div>
+                      <div className="space-y-1">
+                        {getAppointmentsForDate(day)
+                          .slice(0, 2) // Show max 2 appointments per day in month view
+                          .map((appointment: any) => (
+                            <div key={appointment.appointment_id} className="text-xs p-1 rounded bg-blue-100 dark:bg-blue-900 hover:bg-blue-200 dark:hover:bg-blue-800 cursor-pointer">
+                              <div className="font-medium truncate">
+                                {formatTime(appointment.start_time)}
+                              </div>
+                              <div className="text-muted-foreground truncate">
+                                {appointment.customer_first_name}
+                              </div>
+                            </div>
+                          ))}
+                        {getAppointmentsForDate(day).length > 2 && (
+                          <div className="text-xs text-muted-foreground text-center">
+                            +{getAppointmentsForDate(day).length - 2}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
           </CardContent>
@@ -321,7 +390,7 @@ export default function Calendar() {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Scheduled</p>
                   <p className="text-2xl font-bold text-blue-600">
-                    {appointments.filter((a: any) => a.status.toLowerCase() === 'scheduled').length}
+                    {appointments.filter((a: any) => a.status && a.status.toLowerCase() === 'scheduled').length}
                   </p>
                 </div>
                 <Clock className="w-8 h-8 text-blue-600" />
@@ -335,7 +404,7 @@ export default function Calendar() {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Confirmed</p>
                   <p className="text-2xl font-bold text-green-600">
-                    {appointments.filter((a: any) => a.status.toLowerCase() === 'confirmed').length}
+                    {appointments.filter((a: any) => a.status && a.status.toLowerCase() === 'confirmed').length}
                   </p>
                 </div>
                 <User className="w-8 h-8 text-green-600" />
@@ -349,7 +418,7 @@ export default function Calendar() {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Completed</p>
                   <p className="text-2xl font-bold text-gray-600">
-                    {appointments.filter((a: any) => a.status.toLowerCase() === 'completed').length}
+                    {appointments.filter((a: any) => a.status && a.status.toLowerCase() === 'completed').length}
                   </p>
                 </div>
                 <Briefcase className="w-8 h-8 text-gray-600" />
