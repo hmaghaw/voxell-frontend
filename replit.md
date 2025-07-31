@@ -128,6 +128,10 @@ The application follows a modern frontend-first architecture with external API i
 - **Real-time Filter Integration**: All filters properly integrated with API payload format (customer_name, direction, communication_channel, start_date_from/to)
 - **Dynamic Filter UI**: Quick filter dropdowns, advanced filter popup, active filter badges with individual remove options
 - **Error-free Components**: Fixed Select component validation issues for proper form handling
+- **Comprehensive Customer Management**: Complete CRUD system with scrollable customer list, form validation, and integrated call history
+- **Customer-Call Integration**: "View Calls" functionality showing individual customer call history with clickable conversation transcripts
+- **Advanced Customer Operations**: Add/Edit/Delete customers with confirmation dialogs, phone number display, and status management
+- **Seamless User Experience**: Modal-based forms, real-time data updates, and intuitive navigation between customers and their call records
 - **Comprehensive Appointment Calendar**: Built visual day/week/month calendar views displaying appointments in proper date grids
 - **Calendar API Integration**: Connected to Flask API with date range filtering for appointment data retrieval
 - **Appointment Management System**: Created user-friendly components for creating, rescheduling, and canceling appointments
