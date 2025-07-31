@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, User, Briefcase } from "lucide-react";
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Clock, User, Briefcase, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getBusinessId } from "@/lib/auth";
 import { Appointment, AppointmentRequest } from "@shared/schema";
+import { AppointmentManager } from "@/components/appointment-manager";
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addWeeks, addMonths, subDays, subWeeks, subMonths, isSameDay, parseISO, startOfDay, endOfDay, eachDayOfInterval, isToday, isSameMonth } from "date-fns";
 
 type ViewType = 'day' | 'week' | 'month';
@@ -186,6 +188,7 @@ export default function Calendar() {
 
         {/* View Controls */}
         <div className="flex items-center gap-4">
+          <AppointmentManager mode="create" />
           <Select value={viewType} onValueChange={(value: ViewType) => setViewType(value)}>
             <SelectTrigger className="w-32">
               <SelectValue />
@@ -275,7 +278,30 @@ export default function Calendar() {
                             <div className="text-sm text-muted-foreground">{appointment.service_name || `Service ${appointment.service_id}`}</div>
                             {appointment.notes && <div className="text-xs text-muted-foreground mt-1">{appointment.notes}</div>}
                           </div>
-                          <Badge className={getStatusColor(appointment.status)}>{appointment.status}</Badge>
+                          <div className="flex items-center gap-2">
+                            <Badge className={getStatusColor(appointment.status)}>{appointment.status}</Badge>
+                            {appointment.status !== 'cancelled' && appointment.status !== 'canceled' && appointment.status !== 'completed' && (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="sm">
+                                    <MoreHorizontal className="w-4 h-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem asChild>
+                                    <div>
+                                      <AppointmentManager mode="reschedule" appointment={appointment} />
+                                    </div>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem asChild>
+                                    <div>
+                                      <AppointmentManager mode="cancel" appointment={appointment} />
+                                    </div>
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            )}
+                          </div>
                         </div>
                       ))}
                   </div>
@@ -304,13 +330,36 @@ export default function Calendar() {
                           .sort((a: any, b: any) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
                           .slice(0, 3) // Show max 3 appointments per day in week view
                           .map((appointment: any) => (
-                            <div key={appointment.appointment_id} className="text-xs p-1 rounded bg-blue-100 dark:bg-blue-900 hover:bg-blue-200 dark:hover:bg-blue-800 cursor-pointer">
+                            <div key={appointment.appointment_id} className="text-xs p-1 rounded bg-blue-100 dark:bg-blue-900 hover:bg-blue-200 dark:hover:bg-blue-800 cursor-pointer group relative">
                               <div className="font-medium truncate">
                                 {formatTime(appointment.start_time)} {appointment.customer_first_name}
                               </div>
                               <div className="text-muted-foreground truncate">
                                 {appointment.service_name || `Service ${appointment.service_id}`}
                               </div>
+                              {appointment.status !== 'cancelled' && appointment.status !== 'canceled' && appointment.status !== 'completed' && (
+                                <div className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="sm" className="h-auto p-0.5">
+                                        <MoreHorizontal className="w-3 h-3" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                      <DropdownMenuItem asChild>
+                                        <div>
+                                          <AppointmentManager mode="reschedule" appointment={appointment} />
+                                        </div>
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem asChild>
+                                        <div>
+                                          <AppointmentManager mode="cancel" appointment={appointment} />
+                                        </div>
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </div>
+                              )}
                             </div>
                           ))}
                         {getAppointmentsForDate(day).length > 3 && (
@@ -345,13 +394,36 @@ export default function Calendar() {
                         {getAppointmentsForDate(day)
                           .slice(0, 2) // Show max 2 appointments per day in month view
                           .map((appointment: any) => (
-                            <div key={appointment.appointment_id} className="text-xs p-1 rounded bg-blue-100 dark:bg-blue-900 hover:bg-blue-200 dark:hover:bg-blue-800 cursor-pointer">
+                            <div key={appointment.appointment_id} className="text-xs p-1 rounded bg-blue-100 dark:bg-blue-900 hover:bg-blue-200 dark:hover:bg-blue-800 cursor-pointer group relative">
                               <div className="font-medium truncate">
                                 {formatTime(appointment.start_time)}
                               </div>
                               <div className="text-muted-foreground truncate">
                                 {appointment.customer_first_name}
                               </div>
+                              {appointment.status !== 'cancelled' && appointment.status !== 'canceled' && appointment.status !== 'completed' && (
+                                <div className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="sm" className="h-auto p-0.5">
+                                        <MoreHorizontal className="w-3 h-3" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                      <DropdownMenuItem asChild>
+                                        <div>
+                                          <AppointmentManager mode="reschedule" appointment={appointment} />
+                                        </div>
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem asChild>
+                                        <div>
+                                          <AppointmentManager mode="cancel" appointment={appointment} />
+                                        </div>
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </div>
+                              )}
                             </div>
                           ))}
                         {getAppointmentsForDate(day).length > 2 && (

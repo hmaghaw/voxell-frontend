@@ -58,6 +58,37 @@ export interface AppointmentResponse {
   appointments: Appointment[];
 }
 
+export interface CreateAppointmentRequest {
+  business_id: number;
+  customer_id?: number;
+  service_id: number;
+  start_time: string; // ISO datetime string
+  end_time: string; // ISO datetime string
+  notes?: string;
+  // For new customers
+  customer_first_name?: string;
+  customer_last_name?: string;
+  customer_email?: string;
+  customer_phone?: string;
+}
+
+export interface UpdateAppointmentRequest {
+  appointment_id: number;
+  start_time?: string;
+  end_time?: string;
+  status?: string;
+  notes?: string;
+}
+
+export interface Service {
+  service_id: number;
+  business_id: number;
+  service_name: string;
+  service_description?: string;
+  duration_minutes: number;
+  price: number;
+}
+
 export interface ServicesResponse {
   business_id: number;
   count: number;
