@@ -297,70 +297,70 @@ export default function Dashboard() {
     .slice(0, 5);
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto px-4 md:p-6 space-y-4 md:space-y-6">
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <BarChart3 className="w-8 h-8" />
+          <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+            <BarChart3 className="w-6 h-6 md:w-8 md:h-8" />
             Dashboard
           </h1>
-          <p className="text-muted-foreground mt-2">
+          <p className="text-muted-foreground mt-1 md:mt-2 text-sm md:text-base">
             Business overview and key metrics for {format(now, 'MMMM d, yyyy')}
           </p>
         </div>
       </div>
 
       {/* Key Metrics Row */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-4 md:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Today's Appointments</p>
-                <p className="text-2xl font-bold">{todayAppointments.length}</p>
+                <p className="text-xs md:text-sm font-medium text-muted-foreground">Today's Appointments</p>
+                <p className="text-xl md:text-2xl font-bold">{todayAppointments.length}</p>
               </div>
-              <Calendar className="w-8 h-8 text-muted-foreground" />
+              <Calendar className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-4 md:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Calls Today</p>
-                <p className="text-2xl font-bold">{todayCalls.length}</p>
+                <p className="text-xs md:text-sm font-medium text-muted-foreground">Total Calls Today</p>
+                <p className="text-xl md:text-2xl font-bold">{todayCalls.length}</p>
               </div>
-              <Phone className="w-8 h-8 text-muted-foreground" />
+              <Phone className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-4 md:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Active Customers</p>
-                <p className="text-2xl font-bold">{activeCustomers.length}</p>
+                <p className="text-xs md:text-sm font-medium text-muted-foreground">Active Customers</p>
+                <p className="text-xl md:text-2xl font-bold">{activeCustomers.length}</p>
               </div>
-              <Users className="w-8 h-8 text-muted-foreground" />
+              <Users className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-4 md:pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Avg Call Duration</p>
-                <p className="text-2xl font-bold">{formatDuration(Math.round(avgCallDuration))}</p>
+                <p className="text-xs md:text-sm font-medium text-muted-foreground">Avg Call Duration</p>
+                <p className="text-xl md:text-2xl font-bold">{formatDuration(Math.round(avgCallDuration))}</p>
               </div>
-              <Clock className="w-8 h-8 text-muted-foreground" />
+              <Clock className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         
         {/* Today's Overview Panel */}
         <Card>

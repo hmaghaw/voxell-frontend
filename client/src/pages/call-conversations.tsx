@@ -254,10 +254,10 @@ export default function CallConversations() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="container mx-auto px-4 md:p-6 space-y-4 md:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Call Conversations</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Call Conversations</h1>
+        <p className="text-muted-foreground text-sm md:text-base">
           View and manage phone call records and conversations
         </p>
       </div>
@@ -329,7 +329,7 @@ export default function CallConversations() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 text-sm">
             {/* Channel Filter */}
             <Select value={filters.communication_channel || "all"} onValueChange={updateChannelFilter}>
               <SelectTrigger className="w-32">

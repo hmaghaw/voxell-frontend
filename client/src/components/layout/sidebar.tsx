@@ -30,7 +30,7 @@ export default function Sidebar() {
   const [location, setLocation] = useLocation();
 
   return (
-    <div className="w-64 bg-white dark:bg-gray-800 shadow-lg border-r border-gray-200 dark:border-gray-700 sidebar-transition">
+    <div className="hidden md:block w-64 bg-white dark:bg-gray-800 shadow-lg border-r border-gray-200 dark:border-gray-700 sidebar-transition">
       <div className="p-6 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center space-x-3">
           <div className="gradient-primary w-10 h-10 rounded-lg flex items-center justify-center">

@@ -374,21 +374,22 @@ export default function CustomersPage() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto px-4 md:p-6 space-y-4 md:space-y-6">
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Users className="w-8 h-8" />
+          <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+            <Users className="w-6 h-6 md:w-8 md:h-8" />
             Customer Management
           </h1>
           <p className="text-muted-foreground mt-2">
             Manage customer information, contact details, and call history
           </p>
         </div>
-        <Button onClick={handleAdd} className="flex items-center gap-2">
+        <Button onClick={handleAdd} className="flex items-center gap-2" size="sm">
           <Plus className="w-4 h-4" />
-          Add New Customer
+          <span className="hidden sm:inline">Add New Customer</span>
+          <span className="sm:hidden">Add</span>
         </Button>
       </div>
 
@@ -411,18 +412,19 @@ export default function CustomersPage() {
               <p className="text-sm">Create your first customer to get started.</p>
             </div>
           ) : (
-            <ScrollArea className="h-[600px]">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>First Name</TableHead>
-                    <TableHead>Last Name</TableHead>
-                    <TableHead>Phone Number</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Language</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Notes</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+            <ScrollArea className="h-[400px] md:h-[600px]">
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>First Name</TableHead>
+                      <TableHead>Last Name</TableHead>
+                      <TableHead>Phone Number</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Language</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Notes</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -495,6 +497,95 @@ export default function CustomersPage() {
                   ))}
                 </TableBody>
               </Table>
+              </div>
+              
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3">
+                {customers.map((customer: Customer) => (
+                  <Card key={customer.customer_id}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <div className="font-semibold text-lg">
+                            {customer.first_name} {customer.last_name}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {customer.customer_phone || 'No phone'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant={customer.is_active ? "default" : "secondary"} className="text-xs">
+                            {customer.is_active ? "Active" : "Inactive"}
+                          </Badge>
+                          <Badge variant="secondary" className="text-xs">
+                            {customer.language?.toUpperCase() || 'EN'}
+                          </Badge>
+                        </div>
+                      </div>
+                      
+                      {customer.email && (
+                        <div className="text-sm text-muted-foreground mb-2">
+                          {customer.email}
+                        </div>
+                      )}
+                      
+                      {customer.notes && (
+                        <div className="text-sm mb-3 p-2 bg-muted rounded text-muted-foreground">
+                          {customer.notes}
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center gap-2 pt-2 border-t">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleViewCalls(customer)}
+                          className="flex-1"
+                        >
+                          <Eye className="w-4 h-4 mr-1" />
+                          View Calls
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleEdit(customer)}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Customer</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to delete {customer.first_name} {customer.last_name}? 
+                                This action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => deleteCustomerMutation.mutate(customer.customer_id)}
+                                className="bg-red-600 hover:bg-red-700"
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </ScrollArea>
           )}
         </CardContent>
