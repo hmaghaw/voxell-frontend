@@ -5,16 +5,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   BarChart3,
   Phone,
-  Heart,
-  FileText,
   Users,
   Settings,
   Calendar,
-  Radio,
   Languages,
   Briefcase,
   Clock,
-  Database,
   PhoneCall
 } from "lucide-react";
 
@@ -22,17 +18,12 @@ const navigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
   { name: "Calendar", href: "/calendar", icon: Calendar },
   { name: "Call Conversations", href: "/call-conversations", icon: PhoneCall },
-  { name: "Voice Analytics", href: "/voice-analytics", icon: Radio },
   { name: "Call Insights", href: "/call-insights", icon: Phone },
-  { name: "Sentiment Analysis", href: "/sentiment-analysis", icon: Heart },
-  { name: "Reports", href: "/reports", icon: FileText },
-  { name: "Team Management", href: "/team-management", icon: Users },
   { name: "Translations", href: "/translations", icon: Languages },
   { name: "Services", href: "/services", icon: Briefcase },
   { name: "Business Hours", href: "/business-hours", icon: Clock },
   { name: "Phone Numbers", href: "/business-phones", icon: Phone },
   { name: "Customers", href: "/customers", icon: Users },
-  { name: "Database", href: "/database", icon: Database },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
