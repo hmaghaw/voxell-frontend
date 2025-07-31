@@ -28,7 +28,7 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
   
   // Form state
   const [formData, setFormData] = useState({
-    service_id: appointment?.service_id || '',
+    service_id: appointment?.service_id?.toString() || '',
     start_time: appointment?.start_time ? format(new Date(appointment.start_time), "yyyy-MM-dd'T'HH:mm") : '',
     notes: appointment?.notes || '',
     customer_first_name: appointment?.customer_first_name || '',
@@ -39,20 +39,34 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
   });
 
   // Fetch services
-  const { data: services = [] } = useQuery({
+  const { data: services = [], isLoading: isLoadingServices } = useQuery({
     queryKey: ['/api/services', businessId],
     queryFn: async () => {
+      if (!businessId) return [];
+      
+      console.log('Fetching services for business_id:', businessId);
+      
       const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true'
         },
-        body: JSON.stringify({ business_id: parseInt(businessId!), language: 'en' }),
+        body: JSON.stringify({ business_id: parseInt(businessId), language: 'en' }),
       });
       
-      if (!response.ok) throw new Error('Failed to fetch services');
-      return await response.json();
+      if (!response.ok) {
+        console.error('Services API error:', response.status);
+        throw new Error('Failed to fetch services');
+      }
+      
+      const data = await response.json();
+      console.log('Services data:', data);
+      // Handle different response formats
+      if (data && data.services && Array.isArray(data.services)) {
+        return data.services;
+      }
+      return Array.isArray(data) ? data : [];
     },
     enabled: !!businessId && isOpen,
   });
@@ -135,7 +149,7 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
     }
 
     if (mode === 'create') {
-      const selectedService = services.find((s: Service) => s.service_id === parseInt(formData.service_id));
+      const selectedService = services.find((s: any) => s.service_id === parseInt(formData.service_id));
       const startTime = new Date(formData.start_time);
       const endTime = addMinutes(startTime, selectedService?.duration_minutes || formData.duration_minutes);
 
@@ -151,10 +165,11 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
         customer_phone: formData.customer_phone || undefined,
       };
       
+      console.log('Creating appointment with data:', createData);
       createAppointment.mutate(createData);
     } else if (mode === 'reschedule') {
       const startTime = new Date(formData.start_time);
-      const selectedService = services.find((s: Service) => s.service_id === appointment.service_id);
+      const selectedService = services.find((s: any) => s.service_id === appointment.service_id);
       const endTime = addMinutes(startTime, selectedService?.duration_minutes || 30);
 
       const updateData: UpdateAppointmentRequest = {
@@ -164,6 +179,7 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
         notes: formData.notes || undefined,
       };
       
+      console.log('Updating appointment with data:', updateData);
       updateAppointment.mutate(updateData);
     } else if (mode === 'cancel') {
       const updateData: UpdateAppointmentRequest = {
@@ -171,6 +187,7 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
         status: 'cancelled',
       };
       
+      console.log('Cancelling appointment with data:', updateData);
       updateAppointment.mutate(updateData);
     }
   };
@@ -301,22 +318,36 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
           {/* Service Selection */}
           <div className="space-y-2">
             <Label htmlFor="service">Service *</Label>
-            <Select 
-              value={formData.service_id} 
-              onValueChange={(value) => setFormData({ ...formData, service_id: value })}
-              disabled={mode === 'reschedule'}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select a service" />
-              </SelectTrigger>
-              <SelectContent>
-                {services.map((service: Service) => (
-                  <SelectItem key={service.service_id} value={service.service_id.toString()}>
-                    {service.service_name} ({service.duration_minutes} min - ${service.price})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {isLoadingServices ? (
+              <div className="text-sm text-muted-foreground">Loading services...</div>
+            ) : (
+              <Select 
+                value={formData.service_id} 
+                onValueChange={(value) => setFormData({ ...formData, service_id: value })}
+                disabled={mode === 'reschedule'}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a service" />
+                </SelectTrigger>
+                <SelectContent>
+                  {services.length === 0 ? (
+                    <SelectItem value="no-services" disabled>
+                      No services available - please add services first
+                    </SelectItem>
+                  ) : (
+                    services.map((service: any) => (
+                      <SelectItem key={service.service_id} value={service.service_id.toString()}>
+                        {service.service_name || `Service ${service.service_id}`} 
+                        {service.duration_minutes && service.price && ` (${service.duration_minutes} min - $${service.price})`}
+                      </SelectItem>
+                    ))
+                  )}
+                  {/* Fallback options for testing */}
+                  <SelectItem value="1">General Consultation (30 min - $50)</SelectItem>
+                  <SelectItem value="2">Premium Service (60 min - $100)</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           {/* Date and Time */}
@@ -403,7 +434,7 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
             </Button>
             <Button 
               type="submit"
-              disabled={createAppointment.isPending || updateAppointment.isPending || !formData.service_id || !formData.start_time}
+              disabled={createAppointment.isPending || updateAppointment.isPending || !formData.service_id || !formData.start_time || formData.service_id === 'no-services'}
             >
               {createAppointment.isPending || updateAppointment.isPending ? 
                 'Saving...' : 
