@@ -186,19 +186,9 @@ export default function Calendar() {
           </p>
         </div>
 
-        {/* View Controls */}
+        {/* Create Appointment Button */}
         <div className="flex items-center gap-4">
           <AppointmentManager mode="create" />
-          <Select value={viewType} onValueChange={(value: ViewType) => setViewType(value)}>
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="day">Day View</SelectItem>
-              <SelectItem value="week">Week View</SelectItem>
-              <SelectItem value="month">Month View</SelectItem>
-            </SelectContent>
-          </Select>
         </div>
       </div>
 
@@ -206,27 +196,41 @@ export default function Calendar() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('prev')}
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-            
-            <CardTitle className="text-xl">
-              {viewType === 'day' && format(currentDate, 'EEEE, MMMM d, yyyy')}
-              {viewType === 'week' && `${format(startOfWeek(currentDate), 'MMM d')} - ${format(endOfWeek(currentDate), 'MMM d, yyyy')}`}
-              {viewType === 'month' && format(currentDate, 'MMMM yyyy')}
-            </CardTitle>
-            
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('next')}
-            >
-              <ChevronRight className="w-4 h-4" />
-            </Button>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('prev')}
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              
+              <CardTitle className="text-xl">
+                {viewType === 'day' && format(currentDate, 'EEEE, MMMM d, yyyy')}
+                {viewType === 'week' && `${format(startOfWeek(currentDate), 'MMM d')} - ${format(endOfWeek(currentDate), 'MMM d, yyyy')}`}
+                {viewType === 'month' && format(currentDate, 'MMMM yyyy')}
+              </CardTitle>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('next')}
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+
+            {/* View Controls */}
+            <Select value={viewType} onValueChange={(value: ViewType) => setViewType(value)}>
+              <SelectTrigger className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="day">Day View</SelectItem>
+                <SelectItem value="week">Week View</SelectItem>
+                <SelectItem value="month">Month View</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardHeader>
       </Card>
