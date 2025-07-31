@@ -40,6 +40,7 @@ interface ConversationMessage {
 
 interface CallFilters {
   customer_id?: number;
+  customer_name?: string;
   direction?: string;
   communication_channel?: string;
   start_date_from?: string;
@@ -92,6 +93,7 @@ export default function CallConversations() {
       
       // Add filters to payload
       if (filters.customer_id) payload.customer_id = filters.customer_id;
+      if (filters.customer_name) payload.customer_name = filters.customer_name;
       if (filters.direction) payload.direction = filters.direction;
       if (filters.communication_channel) payload.communication_channel = filters.communication_channel;
       if (filters.start_date_from) payload.start_date_from = filters.start_date_from;
@@ -190,16 +192,9 @@ export default function CallConversations() {
   const applyFilters = () => {
     const newFilters: CallFilters = {};
     
-    // Find customer by search term
+    // Add customer name filter directly
     if (customerSearch.trim()) {
-      const customer = customers.find((c: any) => 
-        c.first_name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
-        c.last_name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
-        c.email?.toLowerCase().includes(customerSearch.toLowerCase())
-      );
-      if (customer) {
-        newFilters.customer_id = customer.customer_id;
-      }
+      newFilters.customer_name = customerSearch.trim();
     }
     
     if (dateFrom) newFilters.start_date_from = dateFrom;
@@ -359,14 +354,14 @@ export default function CallConversations() {
             </Select>
             
             {/* Active Filter Badges */}
-            {filters.customer_id && (
+            {filters.customer_name && (
               <Badge variant="secondary" className="gap-1">
-                Customer ID: {filters.customer_id}
+                Customer: {filters.customer_name}
                 <Button
                   variant="ghost"
                   size="sm"
                   className="h-4 w-4 p-0 hover:bg-transparent"
-                  onClick={() => setFilters(prev => ({ ...prev, customer_id: undefined }))}
+                  onClick={() => setFilters(prev => ({ ...prev, customer_name: undefined }))}
                 >
                   <X className="w-3 h-3" />
                 </Button>
