@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { PhoneCall, Clock, User, Phone, MessageSquare, ArrowUpDown } from "lucide-react";
+import { PhoneCall, Clock, User, Phone, MessageSquare, ArrowUpDown, Filter, Calendar, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getBusinessId } from "@/lib/auth";
 import { format } from "date-fns";
 
@@ -34,18 +38,66 @@ interface ConversationMessage {
   updated_at?: string;
 }
 
+interface CallFilters {
+  customer_id?: number;
+  direction?: string;
+  communication_channel?: string;
+  start_date_from?: string;
+  start_date_to?: string;
+}
+
 export default function CallConversations() {
   const businessId = getBusinessId();
   const [selectedCall, setSelectedCall] = useState<CallRecord | null>(null);
   const [isConversationOpen, setIsConversationOpen] = useState(false);
+  const [filters, setFilters] = useState<CallFilters>({});
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
-  // Fetch call list
-  const { data: calls = [], isLoading: isLoadingCalls } = useQuery({
-    queryKey: ['/api/call-meta/list', businessId],
+  // Fetch customer list for filter dropdown
+  const { data: customers = [] } = useQuery({
+    queryKey: ['/api/customers/list', businessId],
     queryFn: async () => {
       if (!businessId) return [];
       
-      console.log('Fetching calls for business_id:', businessId);
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/customers/list', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({ business_id: parseInt(businessId) }),
+      });
+      
+      if (!response.ok) {
+        console.error('Customers API error:', response.status);
+        return [];
+      }
+      
+      const data = await response.json();
+      return Array.isArray(data) ? data : data.customers || [];
+    },
+    enabled: !!businessId,
+  });
+
+  // Fetch call list with filters
+  const { data: calls = [], isLoading: isLoadingCalls, refetch: refetchCalls } = useQuery({
+    queryKey: ['/api/call-meta/list', businessId, filters],
+    queryFn: async () => {
+      if (!businessId) return [];
+      
+      const payload: any = { business_id: parseInt(businessId) };
+      
+      // Add filters to payload
+      if (filters.customer_id) payload.customer_id = filters.customer_id;
+      if (filters.direction) payload.direction = filters.direction;
+      if (filters.communication_channel) payload.communication_channel = filters.communication_channel;
+      if (filters.start_date_from) payload.start_date_from = filters.start_date_from;
+      if (filters.start_date_to) payload.start_date_to = filters.start_date_to;
+      
+      console.log('Fetching calls with filters:', payload);
       
       const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/call-meta/list', {
         method: 'POST',
@@ -53,7 +105,7 @@ export default function CallConversations() {
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true'
         },
-        body: JSON.stringify({ business_id: parseInt(businessId) }),
+        body: JSON.stringify(payload),
       });
       
       if (!response.ok) {
@@ -135,6 +187,46 @@ export default function CallConversations() {
     setIsConversationOpen(true);
   };
 
+  const applyFilters = () => {
+    const newFilters: CallFilters = {};
+    
+    // Find customer by search term
+    if (customerSearch.trim()) {
+      const customer = customers.find((c: any) => 
+        c.first_name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+        c.last_name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+        c.email?.toLowerCase().includes(customerSearch.toLowerCase())
+      );
+      if (customer) {
+        newFilters.customer_id = customer.customer_id;
+      }
+    }
+    
+    if (dateFrom) newFilters.start_date_from = dateFrom;
+    if (dateTo) newFilters.start_date_to = dateTo;
+    
+    setFilters(newFilters);
+    setIsFilterOpen(false);
+  };
+
+  const clearFilters = () => {
+    setFilters({});
+    setCustomerSearch("");
+    setDateFrom("");
+    setDateTo("");
+    setIsFilterOpen(false);
+  };
+
+  const updateChannelFilter = (channel: string) => {
+    setFilters(prev => ({ ...prev, communication_channel: channel }));
+  };
+
+  const updateDirectionFilter = (direction: string) => {
+    setFilters(prev => ({ ...prev, direction: direction }));
+  };
+
+  const hasActiveFilters = Object.keys(filters).length > 0 || customerSearch || dateFrom || dateTo;
+
   if (!businessId) {
     return (
       <div className="p-6">
@@ -160,6 +252,144 @@ export default function CallConversations() {
         </p>
       </div>
 
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Filter className="w-5 h-5" />
+              Filters
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    <Search className="w-4 h-4 mr-2" />
+                    Advanced Filters
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80" align="end">
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Customer Search</Label>
+                      <Input
+                        placeholder="Search by name or email..."
+                        value={customerSearch}
+                        onChange={(e) => setCustomerSearch(e.target.value)}
+                      />
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-2">
+                        <Label>From Date</Label>
+                        <Input
+                          type="date"
+                          value={dateFrom}
+                          onChange={(e) => setDateFrom(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>To Date</Label>
+                        <Input
+                          type="date"
+                          value={dateTo}
+                          onChange={(e) => setDateTo(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-2 pt-2">
+                      <Button onClick={applyFilters} size="sm" className="flex-1">
+                        Apply Filters
+                      </Button>
+                      <Button onClick={clearFilters} variant="outline" size="sm">
+                        Clear
+                      </Button>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+              {hasActiveFilters && (
+                <Button onClick={clearFilters} variant="ghost" size="sm">
+                  <X className="w-4 h-4 mr-1" />
+                  Clear All
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-2">
+            {/* Channel Filter */}
+            <Select value={filters.communication_channel || ""} onValueChange={updateChannelFilter}>
+              <SelectTrigger className="w-32">
+                <SelectValue placeholder="Channel" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Channels</SelectItem>
+                <SelectItem value="phone">Phone</SelectItem>
+                <SelectItem value="sms">SMS</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            {/* Direction Filter */}
+            <Select value={filters.direction || ""} onValueChange={updateDirectionFilter}>
+              <SelectTrigger className="w-32">
+                <SelectValue placeholder="Direction" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Directions</SelectItem>
+                <SelectItem value="inbound">Inbound</SelectItem>
+                <SelectItem value="outbound">Outbound</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            {/* Active Filter Badges */}
+            {filters.customer_id && (
+              <Badge variant="secondary" className="gap-1">
+                Customer ID: {filters.customer_id}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-4 w-4 p-0 hover:bg-transparent"
+                  onClick={() => setFilters(prev => ({ ...prev, customer_id: undefined }))}
+                >
+                  <X className="w-3 h-3" />
+                </Button>
+              </Badge>
+            )}
+            
+            {filters.start_date_from && (
+              <Badge variant="secondary" className="gap-1">
+                From: {filters.start_date_from}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-4 w-4 p-0 hover:bg-transparent"
+                  onClick={() => setFilters(prev => ({ ...prev, start_date_from: undefined }))}
+                >
+                  <X className="w-3 h-3" />
+                </Button>
+              </Badge>
+            )}
+            
+            {filters.start_date_to && (
+              <Badge variant="secondary" className="gap-1">
+                To: {filters.start_date_to}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-4 w-4 p-0 hover:bg-transparent"
+                  onClick={() => setFilters(prev => ({ ...prev, start_date_to: undefined }))}
+                >
+                  <X className="w-3 h-3" />
+                </Button>
+              </Badge>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Call List */}
       <Card>
         <CardHeader>
@@ -169,6 +399,11 @@ export default function CallConversations() {
             <Badge variant="outline" className="ml-2">
               {calls.length} calls
             </Badge>
+            {hasActiveFilters && (
+              <Badge variant="secondary" className="ml-1">
+                Filtered
+              </Badge>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent>
