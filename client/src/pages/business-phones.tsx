@@ -119,11 +119,13 @@ export default function BusinessPhones() {
       return result;
     },
     onSuccess: (data) => {
-      setSearchResults(Array.isArray(data) ? data : []);
+      // Handle the API response format: {count: 30, numbers: [...], status: "success"}
+      const numbers = data.numbers || [];
+      setSearchResults(numbers);
       setShowSearchResults(true);
       toast({
         title: "Search Complete",
-        description: `Found ${Array.isArray(data) ? data.length : 0} available numbers`,
+        description: `Found ${data.count || 0} available numbers`,
       });
     },
     onError: (error) => {
@@ -343,15 +345,16 @@ export default function BusinessPhones() {
                   <tbody>
                     {searchResults.map((number, index) => (
                       <tr key={index} className="border-b">
-                        <td className="p-2 font-medium">{number.phone_number}</td>
+                        <td className="p-2 font-mono font-medium">{number.phone_number}</td>
                         <td className="p-2">{number.iso_country}</td>
                         <td className="p-2">{number.region}</td>
-                        <td className="p-2">{number.locality}</td>
+                        <td className="p-2">{number.locality || 'N/A'}</td>
                         <td className="p-2">
                           <Button
                             size="sm"
                             onClick={() => handlePurchase(number.phone_number)}
                             disabled={purchaseNumberMutation.isPending}
+                            className="min-h-[44px] min-w-[80px]"
                           >
                             {purchaseNumberMutation.isPending ? (
                               <Loader2 className="w-4 h-4 animate-spin mr-1" />
