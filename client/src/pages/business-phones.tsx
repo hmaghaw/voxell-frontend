@@ -65,7 +65,7 @@ export default function BusinessPhones() {
           'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
-          business_id: parseInt(businessId)
+          business_id: 17
         })
       });
       
@@ -147,7 +147,7 @@ export default function BusinessPhones() {
           'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
-          business_id: parseInt(businessId!),
+          business_id: 17,
           phone_number: phoneNumber,
           friendly_name: businessName
         })
@@ -187,7 +187,7 @@ export default function BusinessPhones() {
           'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
-          business_id: parseInt(businessId!),
+          business_id: 17,
           phone_sid: phoneSid
         })
       });
@@ -256,6 +256,66 @@ export default function BusinessPhones() {
           </p>
         </div>
       </div>
+
+      {/* Current Business Phone Numbers */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Phone className="w-5 h-5" />
+            Current Business Phone Numbers
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {phonesLoading ? (
+            <div className="text-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
+              Loading phone numbers...
+            </div>
+          ) : phones.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No business phone numbers found. Search and purchase a number below.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b">
+                    <th className="text-left p-2">Business Phone</th>
+                    <th className="text-left p-2">Friendly Name</th>
+                    {phones.length > 1 && <th className="text-left p-2">Action</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {phones.map((phone: BusinessPhone, index) => (
+                    <tr key={index} className="border-b">
+                      <td className="p-2 font-mono font-medium">{phone.business_phone}</td>
+                      <td className="p-2">{phone.friendly_name}</td>
+                      {phones.length > 1 && (
+                        <td className="p-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => phone.phone_sid && handleDelete(phone.phone_sid)}
+                            disabled={deletePhoneMutation.isPending}
+                            className="min-h-[44px] min-w-[80px]"
+                          >
+                            {deletePhoneMutation.isPending ? (
+                              <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                            ) : (
+                              <Trash2 className="w-4 h-4 mr-1" />
+                            )}
+                            Delete
+                          </Button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Search Filters */}
       <Card>
@@ -373,65 +433,6 @@ export default function BusinessPhones() {
           </CardContent>
         </Card>
       )}
-
-      {/* Current Business Phone Numbers */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Phone className="w-5 h-5" />
-            Current Business Phone Numbers
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {phonesLoading ? (
-            <div className="text-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
-              Loading phone numbers...
-            </div>
-          ) : phones.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              No business phone numbers found. Search and purchase a number above.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="text-left p-2">Business Phone</th>
-                    <th className="text-left p-2">Friendly Name</th>
-                    {phones.length > 1 && <th className="text-left p-2">Action</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {phones.map((phone: BusinessPhone, index) => (
-                    <tr key={index} className="border-b">
-                      <td className="p-2 font-medium">{phone.business_phone}</td>
-                      <td className="p-2">{phone.friendly_name}</td>
-                      {phones.length > 1 && (
-                        <td className="p-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => phone.phone_sid && handleDelete(phone.phone_sid)}
-                            disabled={deletePhoneMutation.isPending}
-                          >
-                            {deletePhoneMutation.isPending ? (
-                              <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                            ) : (
-                              <Trash2 className="w-4 h-4 mr-1" />
-                            )}
-                            Delete
-                          </Button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }
