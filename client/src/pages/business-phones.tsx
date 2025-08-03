@@ -58,11 +58,10 @@ export default function BusinessPhones() {
     queryFn: async () => {
       if (!businessId) throw new Error('Business ID not found');
       
-      const response = await fetch(`https://2b474c57fe64.ngrok-free.app/api/business/phones?business_id=${businessId}`, {
+      const response = await fetch(`/api/business/phones?business_id=${businessId}`, {
         method: 'GET',
         headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
+          'Content-Type': 'application/json'
         }
       });
       
@@ -79,11 +78,10 @@ export default function BusinessPhones() {
   // Search available numbers mutation
   const searchNumbersMutation = useMutation({
     mutationFn: async (filters: typeof searchFilters) => {
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/twilio/available-numbers', {
+      const response = await fetch('/api/twilio/available-numbers', {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           region: filters.region,
@@ -118,11 +116,10 @@ export default function BusinessPhones() {
   // Purchase number mutation
   const purchaseNumberMutation = useMutation({
     mutationFn: async ({ phoneNumber, businessName }: { phoneNumber: string; businessName: string }) => {
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/twilio/purchase-and-configure', {
+      const response = await fetch('/api/twilio/purchase-and-configure', {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           business_id: parseInt(businessId!),
@@ -158,11 +155,10 @@ export default function BusinessPhones() {
   // Delete phone number mutation
   const deletePhoneMutation = useMutation({
     mutationFn: async ({ phoneSid }: { phoneSid: string }) => {
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/twilio/delete-phone', {
+      const response = await fetch('/api/twilio/delete-phone', {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           business_id: parseInt(businessId!),
