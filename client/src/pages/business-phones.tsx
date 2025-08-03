@@ -1,439 +1,401 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Textarea } from "@/components/ui/textarea";
-import { Phone, Plus, Trash2, Edit, PhoneCall, MessageSquare, Shield } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Phone, Search, Trash2, ShoppingCart, Loader2 } from "lucide-react";
+import { getBusinessId } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
-import { BusinessPhone } from "@shared/schema";
 
-export default function BusinessPhonesPage() {
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
-  const [editingPhone, setEditingPhone] = useState<BusinessPhone | null>(null);
-  const [newPhoneNumber, setNewPhoneNumber] = useState('');
-  const [adminPhone, setAdminPhone] = useState('');
-  const [requestMessage, setRequestMessage] = useState('');
+// Canadian provinces and territories
+const canadianRegions = [
+  { code: 'AB', name: 'Alberta' },
+  { code: 'BC', name: 'British Columbia' },
+  { code: 'MB', name: 'Manitoba' },
+  { code: 'NB', name: 'New Brunswick' },
+  { code: 'NL', name: 'Newfoundland and Labrador' },
+  { code: 'NS', name: 'Nova Scotia' },
+  { code: 'NT', name: 'Northwest Territories' },
+  { code: 'NU', name: 'Nunavut' },
+  { code: 'ON', name: 'Ontario' },
+  { code: 'PE', name: 'Prince Edward Island' },
+  { code: 'QC', name: 'Quebec' },
+  { code: 'SK', name: 'Saskatchewan' },
+  { code: 'YT', name: 'Yukon' }
+];
+
+interface BusinessPhone {
+  business_phone: string;
+  friendly_name: string;
+  phone_sid?: string;
+}
+
+interface AvailableNumber {
+  phone_number: string;
+  iso_country: string;
+  region: string;
+  locality: string;
+}
+
+export default function BusinessPhones() {
+  const [searchFilters, setSearchFilters] = useState({
+    region: '',
+    area_code: '',
+    contains: ''
+  });
+  const [searchResults, setSearchResults] = useState<AvailableNumber[]>([]);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  
+  const businessId = getBusinessId();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  // Get business_id from localStorage (set during login)
-  const businessId = localStorage.getItem('businessId') || '1';
-  const adminId = localStorage.getItem('adminId') || '';
-
-  // Fetch business phones
-  const { data: businessPhones, isLoading } = useQuery({
-    queryKey: ['business-phones', businessId],
+  // Fetch existing business phone numbers
+  const { data: businessPhones, isLoading: phonesLoading } = useQuery({
+    queryKey: ['/api/business/phones', businessId],
     queryFn: async () => {
-      const response = await fetch(`/api/business/${businessId}/phones`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
-        },
+      if (!businessId) throw new Error('Business ID not found');
+      
+      const response = await fetch(`https://2b474c57fe64.ngrok-free.app/api/business/phones?business_id=${businessId}`, {
+        method: 'GET',
+        headers: { 
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        }
       });
-      if (!response.ok) throw new Error('Failed to fetch business phones');
-      return response.json() as Promise<BusinessPhone[]>;
-    },
-  });
-
-  // Fetch admin profile
-  const { data: adminProfile } = useQuery({
-    queryKey: ['admin-profile', adminId],
-    queryFn: async () => {
-      const response = await fetch(`/api/admin/${adminId}/profile`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
-        },
-      });
-      if (!response.ok) throw new Error('Failed to fetch admin profile');
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch business phones: ${response.status}`);
+      }
+      
       const data = await response.json();
-      setAdminPhone(data.adminPhone || '');
-      return data;
+      return Array.isArray(data) ? data : [];
     },
+    enabled: !!businessId,
   });
 
-  // Add business phone mutation
-  const addPhoneMutation = useMutation({
-    mutationFn: async (phoneNumber: string) => {
-      const response = await fetch(`/api/business/${businessId}/phones`, {
+  // Search available numbers mutation
+  const searchNumbersMutation = useMutation({
+    mutationFn: async (filters: typeof searchFilters) => {
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/twilio/available-numbers', {
         method: 'POST',
-        headers: {
+        headers: { 
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
-        },
-        body: JSON.stringify({ phoneNumber }),
-      });
-      if (!response.ok) throw new Error('Failed to add phone number');
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['business-phones'] });
-      toast({
-        title: "Success",
-        description: "Business phone number added successfully",
-      });
-      setIsAddDialogOpen(false);
-      setNewPhoneNumber('');
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to add phone number: " + error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Update admin phone mutation
-  const updateAdminPhoneMutation = useMutation({
-    mutationFn: async (phoneNumber: string) => {
-      const response = await fetch(`/api/admin/${adminId}/phone`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
-        },
-        body: JSON.stringify({ adminPhone: phoneNumber }),
-      });
-      if (!response.ok) throw new Error('Failed to update admin phone');
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-profile'] });
-      toast({
-        title: "Success",
-        description: "Admin phone updated successfully",
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to update admin phone: " + error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Delete business phone mutation
-  const deletePhoneMutation = useMutation({
-    mutationFn: async (phoneId: string) => {
-      const response = await fetch(`/api/business/phones/${phoneId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
-        },
-      });
-      if (!response.ok) throw new Error('Failed to delete phone number');
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['business-phones'] });
-      toast({
-        title: "Success",
-        description: "Business phone number removed successfully",
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to delete phone number: " + error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Request business number mutation
-  const requestBusinessNumberMutation = useMutation({
-    mutationFn: async (data: { message: string }) => {
-      const response = await fetch('/api/business/request-phone-number', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+          'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
-          business_id: businessId,
-          admin_id: adminId,
-          message: data.message,
-          requested_by_admin: true
-        }),
+          region: filters.region,
+          area_code: filters.area_code,
+          contains: filters.contains
+        })
       });
-      if (!response.ok) throw new Error('Failed to submit request');
+      
+      if (!response.ok) {
+        throw new Error(`Failed to search numbers: ${response.status}`);
+      }
+      
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      setSearchResults(Array.isArray(data) ? data : []);
+      setShowSearchResults(true);
       toast({
-        title: "Request Submitted",
-        description: "Your business phone number request has been submitted. Our team will contact you within 24 hours.",
+        title: "Search Complete",
+        description: `Found ${Array.isArray(data) ? data.length : 0} available numbers`,
       });
-      setIsRequestDialogOpen(false);
-      setRequestMessage('');
     },
     onError: (error) => {
       toast({
-        title: "Request Failed",
-        description: "Failed to submit request: " + error.message,
-        variant: "destructive",
+        title: "Search Failed",
+        description: error.message,
+        variant: "destructive"
       });
-    },
+    }
   });
 
-  const handleAddPhone = () => {
-    if (newPhoneNumber.trim()) {
-      addPhoneMutation.mutate(newPhoneNumber.trim());
+  // Purchase number mutation
+  const purchaseNumberMutation = useMutation({
+    mutationFn: async ({ phoneNumber, businessName }: { phoneNumber: string; businessName: string }) => {
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/twilio/purchase-and-configure', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({
+          business_id: parseInt(businessId!),
+          phone_number: phoneNumber,
+          friendly_name: businessName
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to purchase number: ${response.status}`);
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/business/phones', businessId] });
+      toast({
+        title: "Number Purchased",
+        description: "Phone number purchased and configured successfully",
+      });
+      setShowSearchResults(false);
+      setSearchResults([]);
+    },
+    onError: (error) => {
+      toast({
+        title: "Purchase Failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Delete phone number mutation
+  const deletePhoneMutation = useMutation({
+    mutationFn: async ({ phoneSid }: { phoneSid: string }) => {
+      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/twilio/delete-phone', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        },
+        body: JSON.stringify({
+          business_id: parseInt(businessId!),
+          phone_sid: phoneSid
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to delete phone: ${response.status}`);
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/business/phones', businessId] });
+      toast({
+        title: "Phone Deleted",
+        description: "Phone number deleted successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Delete Failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleSearch = () => {
+    searchNumbersMutation.mutate(searchFilters);
+  };
+
+  const handlePurchase = (phoneNumber: string) => {
+    purchaseNumberMutation.mutate({ 
+      phoneNumber, 
+      businessName: "Elite Wellness Spa" // Default business name
+    });
+  };
+
+  const handleDelete = (phoneSid: string) => {
+    if (confirm('Are you sure you want to delete this phone number?')) {
+      deletePhoneMutation.mutate({ phoneSid });
     }
   };
 
-  const handleUpdateAdminPhone = () => {
-    updateAdminPhoneMutation.mutate(adminPhone);
-  };
-
-  const handleDeletePhone = (phoneId: string) => {
-    deletePhoneMutation.mutate(phoneId);
-  };
-
-  const handleRequestBusinessNumber = () => {
-    requestBusinessNumberMutation.mutate({ message: requestMessage });
-  };
+  const phones = Array.isArray(businessPhones) ? businessPhones : [];
 
   return (
-    <div className="space-y-6">
+    <div className="container mx-auto px-4 md:p-6 space-y-4 md:space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Business Phone Management</h1>
-          <p className="text-muted-foreground">
-            Manage your business phone numbers and admin contact information
+          <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+            <Phone className="w-6 h-6 md:w-8 md:h-8" />
+            Business Phone Numbers
+          </h1>
+          <p className="text-muted-foreground mt-1 md:mt-2 text-sm md:text-base">
+            Manage your business phone numbers and search for new ones
           </p>
         </div>
       </div>
 
-      {/* Admin Phone Section */}
+      {/* Search Filters */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <PhoneCall className="h-5 w-5" />
-            Admin Phone Number
+            <Search className="w-5 h-5" />
+            Search Available Phone Numbers
           </CardTitle>
-          <CardDescription>
-            Your personal contact number as the business administrator
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-4 items-end">
-            <div className="flex-1">
-              <Label htmlFor="adminPhone">Admin Phone</Label>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <Label htmlFor="region">Region</Label>
+              <Select value={searchFilters.region} onValueChange={(value) => setSearchFilters({...searchFilters, region: value})}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select region" />
+                </SelectTrigger>
+                <SelectContent>
+                  {canadianRegions.map((region) => (
+                    <SelectItem key={region.code} value={region.code}>
+                      {region.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="area_code">Area Code</Label>
               <Input
-                id="adminPhone"
-                type="tel"
-                placeholder="+1 (555) 123-4567"
-                value={adminPhone}
-                onChange={(e) => setAdminPhone(e.target.value)}
+                id="area_code"
+                placeholder="e.g. 416"
+                maxLength={3}
+                value={searchFilters.area_code}
+                onChange={(e) => setSearchFilters({...searchFilters, area_code: e.target.value.replace(/\D/g, '')})}
               />
             </div>
-            <Button 
-              onClick={handleUpdateAdminPhone}
-              disabled={updateAdminPhoneMutation.isPending}
-            >
-              {updateAdminPhoneMutation.isPending ? 'Updating...' : 'Update Phone'}
-            </Button>
+            <div>
+              <Label htmlFor="contains">Contains</Label>
+              <Input
+                id="contains"
+                placeholder="e.g. 2222"
+                value={searchFilters.contains}
+                onChange={(e) => setSearchFilters({...searchFilters, contains: e.target.value.replace(/\D/g, '')})}
+              />
+            </div>
+            <div className="flex items-end">
+              <Button 
+                onClick={handleSearch}
+                disabled={searchNumbersMutation.isPending}
+                className="w-full"
+              >
+                {searchNumbersMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <Search className="w-4 h-4 mr-2" />
+                )}
+                Search
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Business Phones Section */}
+      {/* Search Results */}
+      {showSearchResults && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Available Numbers ({searchResults.length} found)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {searchResults.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No numbers found matching your criteria
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="text-left p-2">Phone Number</th>
+                      <th className="text-left p-2">Country</th>
+                      <th className="text-left p-2">Region</th>
+                      <th className="text-left p-2">Locality</th>
+                      <th className="text-left p-2">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {searchResults.map((number, index) => (
+                      <tr key={index} className="border-b">
+                        <td className="p-2 font-medium">{number.phone_number}</td>
+                        <td className="p-2">{number.iso_country}</td>
+                        <td className="p-2">{number.region}</td>
+                        <td className="p-2">{number.locality}</td>
+                        <td className="p-2">
+                          <Button
+                            size="sm"
+                            onClick={() => handlePurchase(number.phone_number)}
+                            disabled={purchaseNumberMutation.isPending}
+                          >
+                            {purchaseNumberMutation.isPending ? (
+                              <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                            ) : (
+                              <ShoppingCart className="w-4 h-4 mr-1" />
+                            )}
+                            Purchase
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Current Business Phone Numbers */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Phone className="h-5 w-5" />
-                Business Phone Numbers
-              </CardTitle>
-              <CardDescription>
-                Phone numbers assigned to your business by the system administrator
-              </CardDescription>
-            </div>
-            <div className="flex gap-2">
-              <Dialog open={isRequestDialogOpen} onOpenChange={setIsRequestDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline">
-                    <MessageSquare className="w-4 h-4 mr-2" />
-                    Request Business Number
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[500px]">
-                  <DialogHeader>
-                    <DialogTitle>Request Business Phone Number</DialogTitle>
-                    <DialogDescription>
-                      Submit a request to have a business phone number assigned to your account.
-                      This will link your customer_id with the assigned phone number.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <Alert>
-                      <Shield className="h-4 w-4" />
-                      <AlertDescription>
-                        Business phone numbers are assigned by our admin team to ensure security and proper verification.
-                        This process includes business verification and phone number provisioning.
-                      </AlertDescription>
-                    </Alert>
-                    <div className="space-y-2">
-                      <Label htmlFor="requestMessage">Request Details</Label>
-                      <Textarea
-                        id="requestMessage"
-                        placeholder="Please describe your business needs and preferred area code or specific requirements..."
-                        value={requestMessage}
-                        onChange={(e) => setRequestMessage(e.target.value)}
-                        rows={4}
-                      />
-                    </div>
-                    <div className="bg-muted p-3 rounded-lg">
-                      <div className="text-sm space-y-1">
-                        <p><strong>Business ID:</strong> {businessId}</p>
-                        <p><strong>Admin ID:</strong> {adminId}</p>
-                        <p><strong>Request Type:</strong> Business Phone Assignment</p>
-                      </div>
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsRequestDialogOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button 
-                      onClick={handleRequestBusinessNumber}
-                      disabled={requestBusinessNumberMutation.isPending || !requestMessage.trim()}
-                    >
-                      {requestBusinessNumberMutation.isPending ? 'Submitting...' : 'Submit Request'}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Phone Number
-                  </Button>
-                </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add Business Phone Number</DialogTitle>
-                  <DialogDescription>
-                    Add a new phone number for your business operations
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="newPhone">Phone Number</Label>
-                    <Input
-                      id="newPhone"
-                      type="tel"
-                      placeholder="+1 (555) 987-6543"
-                      value={newPhoneNumber}
-                      onChange={(e) => setNewPhoneNumber(e.target.value)}
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button 
-                      onClick={handleAddPhone}
-                      disabled={addPhoneMutation.isPending || !newPhoneNumber.trim()}
-                    >
-                      {addPhoneMutation.isPending ? 'Adding...' : 'Add Phone'}
-                    </Button>
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
-            </div>
-          </div>
+          <CardTitle className="flex items-center gap-2">
+            <Phone className="w-5 h-5" />
+            Current Business Phone Numbers
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="text-muted-foreground">Loading business phones...</div>
-            </div>
-          ) : businessPhones && businessPhones.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Phone Number</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Assigned Date</TableHead>
-                  <TableHead>Assigned By</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {businessPhones.map((phone) => (
-                  <TableRow key={phone.id}>
-                    <TableCell className="font-medium">{phone.phoneNumber}</TableCell>
-                    <TableCell>
-                      <Badge variant={phone.isActive ? "default" : "secondary"}>
-                        {phone.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {new Date(phone.assignedAt).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell>{phone.assignedBy || 'System Admin'}</TableCell>
-                    <TableCell className="text-right">
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Remove Phone Number</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Are you sure you want to remove "{phone.phoneNumber}" from your business? 
-                              This action cannot be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => handleDeletePhone(phone.id)}
-                              className="bg-red-600 hover:bg-red-700"
-                            >
-                              Remove
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
+          {phonesLoading ? (
             <div className="text-center py-8">
-              <Phone className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">No Business Phones</h3>
-              <p className="text-muted-foreground mb-4">
-                No phone numbers have been assigned to your business yet. Request a business number to get started.
-              </p>
-              <div className="flex gap-2 justify-center">
-                <Button variant="outline" onClick={() => setIsRequestDialogOpen(true)}>
-                  <MessageSquare className="w-4 h-4 mr-2" />
-                  Request Business Number
-                </Button>
-                <Button onClick={() => setIsAddDialogOpen(true)}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Phone Number
-                </Button>
-              </div>
+              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
+              Loading phone numbers...
+            </div>
+          ) : phones.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No business phone numbers found. Search and purchase a number above.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b">
+                    <th className="text-left p-2">Business Phone</th>
+                    <th className="text-left p-2">Friendly Name</th>
+                    {phones.length > 1 && <th className="text-left p-2">Action</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {phones.map((phone: BusinessPhone, index) => (
+                    <tr key={index} className="border-b">
+                      <td className="p-2 font-medium">{phone.business_phone}</td>
+                      <td className="p-2">{phone.friendly_name}</td>
+                      {phones.length > 1 && (
+                        <td className="p-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => phone.phone_sid && handleDelete(phone.phone_sid)}
+                            disabled={deletePhoneMutation.isPending}
+                          >
+                            {deletePhoneMutation.isPending ? (
+                              <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                            ) : (
+                              <Trash2 className="w-4 h-4 mr-1" />
+                            )}
+                            Delete
+                          </Button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </CardContent>
