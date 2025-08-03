@@ -179,7 +179,7 @@ export default function BusinessPhones() {
   const deletePhoneMutation = useMutation({
     mutationFn: async ({ phoneSid }: { phoneSid: string }) => {
       const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/twilio/delete-phone', {
-        method: 'POST',
+        method: 'DELETE',
         headers: { 
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true'
