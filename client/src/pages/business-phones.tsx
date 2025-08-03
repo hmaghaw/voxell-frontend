@@ -58,12 +58,15 @@ export default function BusinessPhones() {
     queryFn: async () => {
       if (!businessId) throw new Error('Business ID not found');
       
-      const response = await fetch(`https://8e87a6b0797a.ngrok-free.app/api/business/phones?business_id=${businessId}`, {
-        method: 'GET',
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/phones', {
+        method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
           'ngrok-skip-browser-warning': 'true'
-        }
+        },
+        body: JSON.stringify({
+          business_id: parseInt(businessId)
+        })
       });
       
       if (!response.ok) {
