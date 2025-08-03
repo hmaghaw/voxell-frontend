@@ -78,16 +78,29 @@ export default function BusinessPhones() {
   // Search available numbers mutation
   const searchNumbersMutation = useMutation({
     mutationFn: async (filters: typeof searchFilters) => {
+      // Build payload with only non-empty fields
+      const payload: any = {};
+      
+      if (filters.region && filters.region.trim()) {
+        payload.region = filters.region.trim().toUpperCase().substring(0, 2); // Ensure 2-char format like "ON"
+      }
+      
+      if (filters.area_code && filters.area_code.trim()) {
+        payload.area_code = filters.area_code.trim();
+      }
+      
+      if (filters.contains && filters.contains.trim()) {
+        payload.contains = filters.contains.trim();
+      }
+
+      console.log('Search payload:', payload);
+
       const response = await fetch('/api/twilio/available-numbers', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          region: filters.region,
-          area_code: filters.area_code,
-          contains: filters.contains
-        })
+        body: JSON.stringify(payload)
       });
       
       if (!response.ok) {
