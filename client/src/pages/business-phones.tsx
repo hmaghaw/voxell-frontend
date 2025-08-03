@@ -41,7 +41,7 @@ interface AvailableNumber {
 
 export default function BusinessPhones() {
   const [searchFilters, setSearchFilters] = useState({
-    region: '',
+    region: 'ON',
     area_code: '',
     contains: ''
   });
