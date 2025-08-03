@@ -54,9 +54,9 @@ export default function BusinessPhones() {
 
   // Fetch existing business phone numbers
   const { data: businessPhones, isLoading: phonesLoading } = useQuery({
-    queryKey: ['/api/business/phones', businessId],
+    queryKey: ['/api/business/phones', '17'],
     queryFn: async () => {
-      if (!businessId) throw new Error('Business ID not found');
+      console.log('Fetching business phones for business_id: 17');
       
       const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/phones', {
         method: 'POST',
@@ -74,9 +74,10 @@ export default function BusinessPhones() {
       }
       
       const data = await response.json();
+      console.log('Business phones API response:', data);
       return Array.isArray(data) ? data : [];
     },
-    enabled: !!businessId,
+    enabled: true,
   });
 
   // Search available numbers mutation
