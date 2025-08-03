@@ -77,7 +77,7 @@ export default function BusinessPhones() {
       
       const data = await response.json();
       console.log('Business phones API response:', data);
-      return Array.isArray(data) ? data : [];
+      return data.phones || [];
     },
     enabled: !!businessId,
   });
@@ -243,7 +243,7 @@ export default function BusinessPhones() {
     }
   };
 
-  const phones = Array.isArray(businessPhones) ? businessPhones : [];
+  const phones = businessPhones || [];
 
   return (
     <div className="container mx-auto px-4 md:p-6 space-y-4 md:space-y-6">
@@ -285,32 +285,30 @@ export default function BusinessPhones() {
                   <tr className="border-b">
                     <th className="text-left p-2">Business Phone</th>
                     <th className="text-left p-2">Friendly Name</th>
-                    {phones.length > 1 && <th className="text-left p-2">Action</th>}
+                    <th className="text-left p-2">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {phones.map((phone: BusinessPhone, index) => (
+                  {phones.map((phone: BusinessPhone, index: number) => (
                     <tr key={index} className="border-b">
                       <td className="p-2 font-mono font-medium">{phone.business_phone}</td>
                       <td className="p-2">{phone.friendly_name}</td>
-                      {phones.length > 1 && (
-                        <td className="p-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => phone.phone_sid && handleDelete(phone.phone_sid)}
-                            disabled={deletePhoneMutation.isPending}
-                            className="min-h-[44px] min-w-[80px]"
-                          >
-                            {deletePhoneMutation.isPending ? (
-                              <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                            ) : (
-                              <Trash2 className="w-4 h-4 mr-1" />
-                            )}
-                            Delete
-                          </Button>
-                        </td>
-                      )}
+                      <td className="p-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => phone.phone_sid && handleDelete(phone.phone_sid)}
+                          disabled={deletePhoneMutation.isPending}
+                          className="min-h-[44px] min-w-[80px]"
+                        >
+                          {deletePhoneMutation.isPending ? (
+                            <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                          ) : (
+                            <Trash2 className="w-4 h-4 mr-1" />
+                          )}
+                          Delete
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
