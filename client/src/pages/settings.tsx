@@ -8,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
-import { User, Bell, Palette, Plug, Shield, Upload } from "lucide-react";
+import { User, Bell, Palette, Plug, Shield, Upload, CreditCard } from "lucide-react";
+import SubscriptionPlans from "@/components/subscription-plans";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -25,10 +26,14 @@ export default function Settings() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="profile" className="flex items-center space-x-2">
             <User className="w-4 h-4" />
             <span>Profile</span>
+          </TabsTrigger>
+          <TabsTrigger value="subscription" className="flex items-center space-x-2">
+            <CreditCard className="w-4 h-4" />
+            <span>Subscription</span>
           </TabsTrigger>
           <TabsTrigger value="notifications" className="flex items-center space-x-2">
             <Bell className="w-4 h-4" />
@@ -108,6 +113,20 @@ export default function Settings() {
               <div className="flex justify-end">
                 <Button className="gradient-primary">Save Changes</Button>
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="subscription" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Subscription Plans</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Choose the plan that best fits your wellness spa's needs
+              </p>
+            </CardHeader>
+            <CardContent>
+              <SubscriptionPlans currentPlan="starter" />
             </CardContent>
           </Card>
         </TabsContent>
