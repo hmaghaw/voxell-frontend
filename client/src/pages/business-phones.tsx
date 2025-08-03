@@ -54,9 +54,11 @@ export default function BusinessPhones() {
 
   // Fetch existing business phone numbers
   const { data: businessPhones, isLoading: phonesLoading } = useQuery({
-    queryKey: ['/api/business/phones', '17'],
+    queryKey: ['/api/business/phones', businessId],
     queryFn: async () => {
-      console.log('Fetching business phones for business_id: 17');
+      if (!businessId) throw new Error('Business ID not found');
+      
+      console.log('Fetching business phones for business_id:', businessId);
       
       const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/phones', {
         method: 'POST',
@@ -65,7 +67,7 @@ export default function BusinessPhones() {
           'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
-          business_id: 17
+          business_id: parseInt(businessId)
         })
       });
       
@@ -77,7 +79,7 @@ export default function BusinessPhones() {
       console.log('Business phones API response:', data);
       return Array.isArray(data) ? data : [];
     },
-    enabled: true,
+    enabled: !!businessId,
   });
 
   // Search available numbers mutation
@@ -148,7 +150,7 @@ export default function BusinessPhones() {
           'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
-          business_id: 17,
+          business_id: parseInt(businessId!),
           phone_number: phoneNumber,
           friendly_name: businessName
         })
@@ -188,7 +190,7 @@ export default function BusinessPhones() {
           'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
-          business_id: 17,
+          business_id: parseInt(businessId!),
           phone_sid: phoneSid
         })
       });
