@@ -58,10 +58,11 @@ export default function BusinessPhones() {
     queryFn: async () => {
       if (!businessId) throw new Error('Business ID not found');
       
-      const response = await fetch(`/api/business/phones?business_id=${businessId}`, {
+      const response = await fetch(`https://8e87a6b0797a.ngrok-free.app/api/business/phones?business_id=${businessId}`, {
         method: 'GET',
         headers: { 
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
         }
       });
       
@@ -95,19 +96,24 @@ export default function BusinessPhones() {
 
       console.log('Search payload:', payload);
 
-      const response = await fetch('/api/twilio/available-numbers', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/twilio/available-numbers', {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify(payload)
       });
       
       if (!response.ok) {
-        throw new Error(`Failed to search numbers: ${response.status}`);
+        const errorText = await response.text();
+        console.error('Search API error:', response.status, errorText);
+        throw new Error(`Failed to search numbers: ${response.status} - ${errorText}`);
       }
       
-      return response.json();
+      const result = await response.json();
+      console.log('Search API response:', result);
+      return result;
     },
     onSuccess: (data) => {
       setSearchResults(Array.isArray(data) ? data : []);
@@ -129,10 +135,11 @@ export default function BusinessPhones() {
   // Purchase number mutation
   const purchaseNumberMutation = useMutation({
     mutationFn: async ({ phoneNumber, businessName }: { phoneNumber: string; businessName: string }) => {
-      const response = await fetch('/api/twilio/purchase-and-configure', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/twilio/purchase-and-configure', {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
           business_id: parseInt(businessId!),
@@ -168,10 +175,11 @@ export default function BusinessPhones() {
   // Delete phone number mutation
   const deletePhoneMutation = useMutation({
     mutationFn: async ({ phoneSid }: { phoneSid: string }) => {
-      const response = await fetch('/api/twilio/delete-phone', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/twilio/delete-phone', {
         method: 'POST',
         headers: { 
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({
           business_id: parseInt(businessId!),
@@ -202,6 +210,15 @@ export default function BusinessPhones() {
   });
 
   const handleSearch = () => {
+    console.log('Current search filters:', searchFilters);
+    if (!searchFilters.region && !searchFilters.area_code && !searchFilters.contains) {
+      toast({
+        title: "Search Criteria Required",
+        description: "Please select at least one search criteria (region, area code, or contains)",
+        variant: "destructive"
+      });
+      return;
+    }
     searchNumbersMutation.mutate(searchFilters);
   };
 
