@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Phone, Search, Trash2, ShoppingCart, Loader2 } from "lucide-react";
 import { getBusinessId } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 // Canadian provinces and territories
 const canadianRegions = [
@@ -230,17 +231,12 @@ export default function BusinessPhones() {
     searchNumbersMutation.mutate(searchFilters);
   };
 
-  const handlePurchase = (phoneNumber: string) => {
-    purchaseNumberMutation.mutate({ 
-      phoneNumber, 
-      businessName: "Elite Wellness Spa" // Default business name
-    });
+  const handlePurchase = (phoneNumber: string, businessName: string) => {
+    purchaseNumberMutation.mutate({ phoneNumber, businessName });
   };
 
   const handleDelete = (phoneSid: string) => {
-    if (confirm('Are you sure you want to delete this phone number?')) {
-      deletePhoneMutation.mutate({ phoneSid });
-    }
+    deletePhoneMutation.mutate({ phoneSid });
   };
 
   const phones = businessPhones || [];
@@ -294,20 +290,41 @@ export default function BusinessPhones() {
                       <td className="p-2 font-mono font-medium">{phone.business_phone}</td>
                       <td className="p-2">{phone.friendly_name}</td>
                       <td className="p-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => phone.phone_sid && handleDelete(phone.phone_sid)}
-                          disabled={deletePhoneMutation.isPending}
-                          className="min-h-[44px] min-w-[80px]"
-                        >
-                          {deletePhoneMutation.isPending ? (
-                            <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                          ) : (
-                            <Trash2 className="w-4 h-4 mr-1" />
-                          )}
-                          Delete
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={deletePhoneMutation.isPending}
+                              className="min-h-[44px] min-w-[80px]"
+                            >
+                              {deletePhoneMutation.isPending ? (
+                                <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                              ) : (
+                                <Trash2 className="w-4 h-4 mr-1" />
+                              )}
+                              Delete
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Phone Number</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to delete the phone number <strong>{phone.business_phone}</strong> ({phone.friendly_name})? 
+                                This action cannot be undone and may affect your business communications.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction 
+                                onClick={() => phone.phone_sid && handleDelete(phone.phone_sid)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Delete Phone Number
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </td>
                     </tr>
                   ))}
@@ -411,19 +428,39 @@ export default function BusinessPhones() {
                         <td className="p-2">{number.region}</td>
                         <td className="p-2">{number.locality || 'N/A'}</td>
                         <td className="p-2">
-                          <Button
-                            size="sm"
-                            onClick={() => handlePurchase(number.phone_number)}
-                            disabled={purchaseNumberMutation.isPending}
-                            className="min-h-[44px] min-w-[80px]"
-                          >
-                            {purchaseNumberMutation.isPending ? (
-                              <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                            ) : (
-                              <ShoppingCart className="w-4 h-4 mr-1" />
-                            )}
-                            Purchase
-                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                size="sm"
+                                disabled={purchaseNumberMutation.isPending}
+                                className="min-h-[44px] min-w-[80px]"
+                              >
+                                {purchaseNumberMutation.isPending ? (
+                                  <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                                ) : (
+                                  <ShoppingCart className="w-4 h-4 mr-1" />
+                                )}
+                                Purchase
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Purchase Phone Number</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to purchase the phone number <strong>{number.phone_number}</strong> 
+                                  from {number.locality}, {number.region}? This will be added to your business phone numbers.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction 
+                                  onClick={() => handlePurchase(number.phone_number, "Elite Wellness Spa")}
+                                >
+                                  Purchase Number
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </td>
                       </tr>
                     ))}
