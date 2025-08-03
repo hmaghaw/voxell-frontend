@@ -21,7 +21,7 @@ Preferred communication style: Simple, everyday language.
 - **API Integration**: Direct HTTP requests to external appointment management APIs
 
 ### External API Integration
-- **Services API**: https://2b474c57fe64.ngrok-free.app/api/business/services
+- **Services API**: https://8e87a6b0797a.ngrok-free.app/api/business/services
 - **Request Format**: POST with {"business_id": 1, "language": "en"}
 - **Response Handling**: Direct frontend consumption of external API responses
 - **No Backend**: All backend functionality handled by external services
@@ -56,7 +56,7 @@ Preferred communication style: Simple, everyday language.
 ## Data Flow
 
 ### External API Integration
-- Services data fetched from `https://2b474c57fe64.ngrok-free.app/api/business/services`
+- Services data fetched from `https://8e87a6b0797a.ngrok-free.app/api/business/services`
 - POST requests with business_id and language parameters
 - Error handling with toast notifications
 

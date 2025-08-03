@@ -46,7 +46,7 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
       
       console.log('Fetching services for business_id:', businessId);
       
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/services', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -74,7 +74,7 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
   // Create appointment mutation
   const createAppointment = useMutation({
     mutationFn: async (data: CreateAppointmentRequest) => {
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/appointments/create', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/appointments/create', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -108,7 +108,7 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
   // Update appointment mutation
   const updateAppointment = useMutation({
     mutationFn: async (data: UpdateAppointmentRequest) => {
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/appointments/update', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/appointments/update', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

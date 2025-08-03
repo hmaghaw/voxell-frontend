@@ -32,7 +32,7 @@ def main():
         ], env=env)
         
         print(f"✅ Flask server started with PID: {process.pid}")
-        print("🌐 Server should be accessible via ngrok at: https://2b474c57fe64.ngrok-free.app")
+        print("🌐 Server should be accessible via ngrok at: https://8e87a6b0797a.ngrok-free.app")
         
         # Wait for process
         process.wait()

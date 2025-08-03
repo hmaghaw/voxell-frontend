@@ -26,7 +26,7 @@ def test_oauth_setup():
     # Test Flask server accessibility
     print("\n🌐 Testing Flask Server Connectivity...")
     try:
-        response = requests.get('https://2b474c57fe64.ngrok-free.app/api/auth/login', timeout=10)
+        response = requests.get('https://8e87a6b0797a.ngrok-free.app/api/auth/login', timeout=10)
         if response.status_code == 405:  # Method Not Allowed is expected for GET request
             print("   Flask server: ACCESSIBLE ✓")
         else:
@@ -39,7 +39,7 @@ def test_oauth_setup():
     print("\n🔄 Testing CORS Options Request...")
     try:
         response = requests.options(
-            'https://2b474c57fe64.ngrok-free.app/api/auth/social/callback',
+            'https://8e87a6b0797a.ngrok-free.app/api/auth/social/callback',
             headers={
                 'Origin': 'https://1b508cc8-944c-4d37-9ed6-0934fa85b53c-00-2jwasb0kbfe30.spock.replit.dev',
                 'Access-Control-Request-Method': 'POST',

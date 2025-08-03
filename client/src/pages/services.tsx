@@ -38,7 +38,7 @@ export default function ServicesPage() {
   const { data: services, isLoading, error } = useQuery({
     queryKey: ['external-services', getBusinessId(), selectedLanguage],
     queryFn: async () => {
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/services', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -70,7 +70,7 @@ export default function ServicesPage() {
   // Delete service mutation
   const deleteServiceMutation = useMutation({
     mutationFn: async (serviceId: number) => {
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/services', {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -104,7 +104,7 @@ export default function ServicesPage() {
       // Log the payload for debugging
       console.log('Sending service data:', serviceData);
       
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services/upsert', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/services/upsert', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -640,7 +640,7 @@ const TranslateDialog = ({ open, onOpenChange, service, businessId }: TranslateD
 
   const translateMutation = useMutation({
     mutationFn: async (data: { service_id: number; language: string; translated_name: string; translated_description: string }) => {
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services/translate', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/services/translate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -675,7 +675,7 @@ const TranslateDialog = ({ open, onOpenChange, service, businessId }: TranslateD
     setIsTranslating(true);
     try {
       // Auto-translate using a simple API call or use existing translations
-      const response = await fetch('https://2b474c57fe64.ngrok-free.app/api/business/services/auto-translate', {
+      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/services/auto-translate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

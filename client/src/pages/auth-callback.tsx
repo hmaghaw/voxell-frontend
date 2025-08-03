@@ -48,7 +48,7 @@ export default function AuthCallback() {
         // **PRODUCTION CODE**: Exchange authorization code for user data via your Flask API
         setMessage(`Exchanging ${provider} authorization code...`);
         
-        const socialAuthResponse = await fetch('https://2b474c57fe64.ngrok-free.app/api/auth/social/callback', {
+        const socialAuthResponse = await fetch('https://8e87a6b0797a.ngrok-free.app/api/auth/social/callback', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
