@@ -164,15 +164,18 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
       <div className="text-center py-12 max-w-md mx-auto">
         <p className="text-red-500 mb-4 font-semibold">Failed to load subscription plans</p>
         <div className="text-sm text-muted-foreground mb-6 text-left bg-muted/50 p-4 rounded-lg">
-          <p className="font-medium mb-2">To fix this issue:</p>
+          <p className="font-medium mb-2">Your Flask API server appears to be offline:</p>
           <ol className="list-decimal list-inside space-y-1">
-            <li>Start your Flask API server with ngrok</li>
-            <li>Copy the ngrok URL (e.g., https://abc123.ngrok-free.app)</li>
-            <li>Set it as VITE_EXTERNAL_API_BASE_URL in Secrets</li>
-            <li>Click "Try Again" below</li>
+            <li>Start your Flask API server</li>
+            <li>Run ngrok to create a tunnel</li>
+            <li>Update VITE_EXTERNAL_API_BASE_URL in Secrets with the new ngrok URL</li>
+            <li>Refresh this page</li>
           </ol>
           <p className="mt-3 text-xs text-muted-foreground">
-            Current error: {error.message}
+            Current endpoint: {import.meta.env.VITE_EXTERNAL_API_BASE_URL || 'Not configured'}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Error: {error.message}
           </p>
         </div>
         <Button onClick={() => window.location.reload()}>Try Again</Button>
