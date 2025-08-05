@@ -4,6 +4,14 @@
 
 This is a full-stack appointment management system for Elite Wellness Spa, designed to streamline appointment scheduling, customer management, and business operations. It functions as a frontend-only application, integrating with external APIs to provide a comprehensive solution for spa management. The system aims to enhance efficiency, customer satisfaction, and overall business performance for wellness enterprises.
 
+## Recent Changes (January 2025)
+
+- **Subscription Plans Enhancement**: Implemented dynamic `button_title` field support from Flask API
+- **UI/UX Improvements**: Fixed plan highlighting to only show current plan, removed "Most Popular" badges
+- **API Integration**: Updated payload structure to use `business_id` instead of `customer_id` for consistency
+- **React Hooks Stability**: Resolved component re-rendering issues with stable hook patterns
+- **Authentication Flow**: Multi-tenant architecture correctly uses business ID 19 for API calls
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
