@@ -244,6 +244,15 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
               </CardHeader>
 
               <CardContent className="space-y-4">
+                {/* ROI Display - Moved above features and centered */}
+                {plan.estimated_monthly_roi > 0 && (
+                  <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg text-center">
+                    <p className="text-sm text-green-700 dark:text-green-300">
+                      <span className="font-medium">Estimated Monthly ROI:</span> ${plan.estimated_monthly_roi.toLocaleString()}
+                    </p>
+                  </div>
+                )}
+
                 {/* Features List */}
                 <ul className="space-y-2">
                   {plan.features.map((feature, index) => (
@@ -256,15 +265,6 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
                     </li>
                   ))}
                 </ul>
-
-                {/* ROI Display */}
-                {plan.estimated_monthly_roi > 0 && (
-                  <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
-                    <p className="text-sm text-green-700 dark:text-green-300">
-                      <span className="font-medium">Estimated Monthly ROI:</span> ${plan.estimated_monthly_roi.toLocaleString()}
-                    </p>
-                  </div>
-                )}
 
                 {/* Action Button */}
                 <div className="pt-4">
