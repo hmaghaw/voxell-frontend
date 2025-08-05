@@ -1,5 +1,5 @@
 // External API service for appointment management
-const EXTERNAL_API_BASE = "https://332fcc80fcaf.ngrok-free.app";
+import { API_CONFIG } from "./config";
 
 interface ServiceRequest {
   business_id: number;
@@ -17,12 +17,11 @@ interface Service {
 
 class ExternalAPIService {
   private async makeRequest<T>(endpoint: string, payload: any): Promise<T> {
-    const response = await fetch(`${EXTERNAL_API_BASE}${endpoint}`, {
+    const response = await fetch(`${API_CONFIG.BASE_URL}${endpoint}`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        ...API_CONFIG.HEADERS,
         'Accept': 'application/json',
-        'ngrok-skip-browser-warning': 'true'
       },
       body: JSON.stringify(payload)
     });

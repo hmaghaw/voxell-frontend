@@ -142,7 +142,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       console.log('📤 Payload being sent:', payload);
       console.log('📤 JSON string:', JSON.stringify(payload));
       
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/auth/signup', {
+      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/auth/signup`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

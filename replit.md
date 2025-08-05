@@ -119,6 +119,13 @@ The application follows a modern frontend-first architecture with external API i
 
 ## Recent Changes
 
+### February 5, 2025
+- **Centralized API Configuration**: Implemented environment variable system using VITE_EXTERNAL_API_BASE_URL for dynamic API endpoint management
+- **Infrastructure Modernization**: Eliminated all hardcoded ngrok URLs throughout the application with centralized config system in client/src/lib/config.ts
+- **Environment-Based Deployment**: Enhanced flexibility for different environments (development, staging, production) with single configuration change
+- **API URL Management**: Created fallback system ensuring compatibility while enabling easy updates of external API endpoints
+- **Comprehensive URL Migration**: Updated all API calls across 15+ files including authentication, services, appointments, customers, calls, and business management
+
 ### January 31, 2025
 - **Call Conversations System**: Built complete call management interface with scrollable call list and conversation viewer
 - **Call History Integration**: Connected to Flask API endpoints for call metadata and conversation transcripts

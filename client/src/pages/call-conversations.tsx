@@ -64,7 +64,7 @@ export default function CallConversations() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/customers/list', {
+      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/customers/list`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -102,7 +102,7 @@ export default function CallConversations() {
       
       console.log('Fetching calls with filters:', payload);
       
-      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/call-meta/list', {
+      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/call-meta/list`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -131,7 +131,7 @@ export default function CallConversations() {
       
       console.log('Fetching conversation for call_sid:', selectedCall.call_sid);
       
-      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/call-meta/conversation', {
+      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/call-meta/conversation`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

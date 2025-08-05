@@ -53,7 +53,7 @@ export default function BusinessHoursPage() {
       
       console.log('Fetching business hours for business_id:', businessId);
       
-      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/business/working-hours', {
+      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business/working-hours`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -85,7 +85,7 @@ export default function BusinessHoursPage() {
       open_time: string;
       close_time: string;
     }) => {
-      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/business-hours/update', {
+      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business-hours/update`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
