@@ -83,11 +83,18 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
     queryFn: async () => {
       const baseUrl = import.meta.env.VITE_EXTERNAL_API_BASE_URL;
       
-      if (!baseUrl) {
-        throw new Error('API endpoint not configured. Please update your ngrok URL in the VITE_EXTERNAL_API_BASE_URL environment variable.');
+      console.log('Environment check:', {
+        baseUrl,
+        allEnvVars: import.meta.env
+      });
+      
+      if (!baseUrl || baseUrl === 'VITE_EXTERNAL_API_BASE_URL') {
+        throw new Error('API endpoint not configured properly. Please set VITE_EXTERNAL_API_BASE_URL in Replit Secrets.');
       }
       
       try {
+        console.log('Fetching from:', `${baseUrl}/api/subscription-plans`);
+        
         const response = await fetch(`${baseUrl}/api/subscription-plans`, {
           method: 'GET',
           headers: {
@@ -96,15 +103,22 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
           }
         });
         
+        console.log('Response status:', response.status);
+        
         if (!response.ok) {
+          const errorText = await response.text();
+          console.error('API Error:', errorText);
           throw new Error(`API returned ${response.status}: ${response.statusText}`);
         }
         
-        return response.json();
+        const data = await response.json();
+        console.log('Subscription plans loaded successfully:', data);
+        return data;
       } catch (networkError: any) {
+        console.error('Network error:', networkError);
         // Check if it's a network connectivity issue
         if (networkError.message.includes('fetch') || networkError.name === 'TypeError') {
-          throw new Error(`Cannot connect to API endpoint. Please check if your ngrok tunnel is active and update VITE_EXTERNAL_API_BASE_URL.`);
+          throw new Error(`Cannot connect to API endpoint. Please check if your ngrok tunnel is active.`);
         }
         throw networkError;
       }
