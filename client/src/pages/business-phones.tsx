@@ -9,6 +9,7 @@ import { Phone, Search, Trash2, ShoppingCart, Loader2 } from "lucide-react";
 import { getBusinessId } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { makeAPIRequest } from "@/lib/config";
 
 // Canadian provinces and territories
 const canadianRegions = [
@@ -61,22 +62,13 @@ export default function BusinessPhones() {
       
       console.log('Fetching business phones for business_id:', businessId);
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business/phones`, {
+      const data = await makeAPIRequest('/api/business/phones', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({
           business_id: parseInt(businessId)
         })
       });
       
-      if (!response.ok) {
-        throw new Error(`Failed to fetch business phones: ${response.status}`);
-      }
-      
-      const data = await response.json();
       console.log('Business phones API response:', data);
       return data.phones || [];
     },
@@ -103,14 +95,10 @@ export default function BusinessPhones() {
 
       console.log('Search payload:', payload);
 
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/twilio/available-numbers`, {
+      const response = await makeAPIRequest('/api/twilio/available-numbers', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify(payload)
-      });
+      }, false) as Response; // Return response object instead of parsed JSON
       
       if (!response.ok) {
         const errorText = await response.text();
@@ -144,18 +132,14 @@ export default function BusinessPhones() {
   // Purchase number mutation
   const purchaseNumberMutation = useMutation({
     mutationFn: async ({ phoneNumber, businessName }: { phoneNumber: string; businessName: string }) => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/twilio/purchase-and-configure`, {
+      const response = await makeAPIRequest('/api/twilio/purchase-and-configure', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({
           business_id: parseInt(businessId!),
           phone_number: phoneNumber,
           friendly_name: businessName
         })
-      });
+      }, false) as Response; // Return response object instead of parsed JSON
       
       if (!response.ok) {
         throw new Error(`Failed to purchase number: ${response.status}`);

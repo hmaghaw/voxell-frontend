@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Plus, Edit, Trash2, Clock, DollarSign, Users, Languages } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
+import { makeAPIRequest } from "@/lib/config";
 
 import { Service, ServicesResponse } from "@shared/schema";
 
@@ -38,21 +39,14 @@ export default function ServicesPage() {
   const { data: services, isLoading, error } = useQuery({
     queryKey: ['external-services', getBusinessId(), selectedLanguage],
     queryFn: async () => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business/services`, {
+      return await makeAPIRequest('/api/business/services', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({
           business_id: getBusinessId(),
           language: selectedLanguage,
           all: true
         })
-      });
-      if (!response.ok) throw new Error('Failed to fetch services');
-      return response.json() as Promise<ServicesResponse>;
+      }) as ServicesResponse;
     },
   });
 
@@ -70,17 +64,10 @@ export default function ServicesPage() {
   // Delete service mutation
   const deleteServiceMutation = useMutation({
     mutationFn: async (serviceId: number) => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business/services`, {
+      return await makeAPIRequest('/api/business/services', {
         method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({ service_id: serviceId })
       });
-      if (!response.ok) throw new Error('Failed to delete service');
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['external-services'] });
@@ -104,17 +91,10 @@ export default function ServicesPage() {
       // Log the payload for debugging
       console.log('Sending service data:', serviceData);
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business/services/upsert`, {
+      return await makeAPIRequest('/api/business/services/upsert', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify(serviceData)
       });
-      if (!response.ok) throw new Error('Failed to save service');
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['external-services'] });
@@ -675,13 +655,8 @@ const TranslateDialog = ({ open, onOpenChange, service, businessId }: TranslateD
     setIsTranslating(true);
     try {
       // Auto-translate using a simple API call or use existing translations
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business/services/auto-translate`, {
+      const result = await makeAPIRequest('/api/business/services/auto-translate', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({
           service_id: service.service_id,
           target_language: targetLanguage,
@@ -690,11 +665,8 @@ const TranslateDialog = ({ open, onOpenChange, service, businessId }: TranslateD
         })
       });
       
-      if (response.ok) {
-        const result = await response.json();
-        setTranslatedName(result.translated_name || '');
-        setTranslatedDescription(result.translated_description || '');
-      }
+      setTranslatedName(result.translated_name || '');
+      setTranslatedDescription(result.translated_description || '');
     } catch (error) {
       console.error('Auto-translate failed:', error);
     } finally {

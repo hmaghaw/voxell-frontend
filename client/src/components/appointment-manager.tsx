@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getBusinessId } from "@/lib/auth";
 import { CreateAppointmentRequest, UpdateAppointmentRequest, Service } from "@shared/schema";
 import { format, addMinutes } from "date-fns";
+import { makeAPIRequest } from "@/lib/config";
 
 interface AppointmentManagerProps {
   appointment?: any;
@@ -46,21 +47,11 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
       
       console.log('Fetching services for business_id:', businessId);
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business/services`, {
+      const data = await makeAPIRequest('/api/business/services', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({ business_id: parseInt(businessId), language: 'en' }),
       });
       
-      if (!response.ok) {
-        console.error('Services API error:', response.status);
-        throw new Error('Failed to fetch services');
-      }
-      
-      const data = await response.json();
       console.log('Services data:', data);
       // Handle different response formats
       if (data && data.services && Array.isArray(data.services)) {
@@ -74,21 +65,10 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
   // Create appointment mutation
   const createAppointment = useMutation({
     mutationFn: async (data: CreateAppointmentRequest) => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/appointments/create`, {
+      return await makeAPIRequest('/api/appointments/create', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify(data),
       });
-      
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Failed to create appointment: ${errorText}`);
-      }
-      
-      return await response.json();
     },
     onSuccess: () => {
       toast({ title: "Success", description: "Appointment created successfully" });
@@ -108,21 +88,10 @@ export function AppointmentManager({ appointment, mode, onSuccess }: Appointment
   // Update appointment mutation
   const updateAppointment = useMutation({
     mutationFn: async (data: UpdateAppointmentRequest) => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/appointments/update`, {
+      return await makeAPIRequest('/api/appointments/update', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify(data),
       });
-      
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Failed to update appointment: ${errorText}`);
-      }
-      
-      return await response.json();
     },
     onSuccess: () => {
       const action = mode === 'reschedule' ? 'rescheduled' : 'cancelled';

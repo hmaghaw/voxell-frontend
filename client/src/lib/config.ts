@@ -23,7 +23,7 @@ export const API_CONFIG = {
 } as const;
 
 // Helper function for making API requests
-export async function makeAPIRequest(endpoint: string, options: RequestInit = {}) {
+export async function makeAPIRequest(endpoint: string, options: RequestInit = {}, parseJSON: boolean = true) {
   try {
     const baseUrl = API_CONFIG.BASE_URL;
     const url = `${baseUrl}${endpoint}`;
@@ -39,6 +39,10 @@ export async function makeAPIRequest(endpoint: string, options: RequestInit = {}
     };
 
     const response = await fetch(url, defaultOptions);
+    
+    if (!parseJSON) {
+      return response; // Return raw response for manual handling
+    }
     
     if (!response.ok) {
       const errorText = await response.text();

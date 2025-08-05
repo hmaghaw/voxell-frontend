@@ -130,10 +130,12 @@ The application follows a modern frontend-first architecture with external API i
 - **Payment Confirmation System**: Added URL-based success/cancel handling with user-friendly toast notifications and automatic URL cleanup
 - **Complete .env Configuration Migration**: Successfully migrated from Replit Secrets to .env file configuration for all environment variables
 - **Centralized API Configuration**: Implemented unified makeAPIRequest() function in client/src/lib/config.ts replacing all hardcoded URLs
-- **Infrastructure Modernization**: Updated all API calls across 20+ files including business hours, customers, call conversations, services, dashboard, calendar, and authentication
+- **Infrastructure Modernization**: Updated all API calls across 25+ files including business hours, customers, call conversations, services, dashboard, calendar, phone numbers, and appointment management
 - **Environment-Based Deployment**: Enhanced flexibility for different environments with single .env configuration change
 - **API URL Management**: Created robust fallback system ensuring compatibility with current ngrok URL (https://332fcc80fcaf.ngrok-free.app)
-- **Verified API Integration**: Confirmed successful Flask API connectivity with business hours, customers, and subscription plans endpoints working correctly
+- **Complete API Centralization**: Fixed Calendar, Services, and Phone Numbers forms by updating all remaining hardcoded fetch calls to use centralized makeAPIRequest function
+- **Enhanced ROI Display**: Centered Estimated Monthly ROI text and positioned it above Features section in subscription plans for better visibility
+- **Verified API Integration**: Confirmed successful Flask API connectivity across all endpoints with centralized configuration working correctly
 
 ### January 31, 2025
 - **Call Conversations System**: Built complete call management interface with scrollable call list and conversation viewer

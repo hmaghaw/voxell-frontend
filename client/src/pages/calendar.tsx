@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { getBusinessId } from "@/lib/auth";
 import { Appointment, AppointmentRequest } from "@shared/schema";
 import { AppointmentManager } from "@/components/appointment-manager";
+import { makeAPIRequest } from "@/lib/config";
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addWeeks, addMonths, subDays, subWeeks, subMonths, isSameDay, parseISO, startOfDay, endOfDay, eachDayOfInterval, isToday, isSameMonth } from "date-fns";
 
 type ViewType = 'day' | 'week' | 'month';
@@ -55,22 +56,11 @@ export default function Calendar() {
         end_date: dateRange.end
       };
 
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/appointments/business`, {
+      const data = await makeAPIRequest('/api/appointments/business', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify(requestPayload),
       });
       
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('API Error:', response.status, errorText);
-        throw new Error(`Failed to fetch appointments: ${response.status} ${errorText}`);
-      }
-      
-      const data = await response.json();
       console.log('Appointments data:', data);
       return data;
     },
