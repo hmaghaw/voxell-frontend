@@ -128,11 +128,12 @@ The application follows a modern frontend-first architecture with external API i
 - **Secure Payment Processing**: Implemented Stripe Checkout with proper session handling, success/failure redirects, and webhook support for subscription management
 - **Professional Payment Flow**: Created StripeCheckout component with loading states, error handling, and seamless integration with existing subscription plans
 - **Payment Confirmation System**: Added URL-based success/cancel handling with user-friendly toast notifications and automatic URL cleanup
-- **Centralized API Configuration**: Implemented environment variable system using VITE_EXTERNAL_API_BASE_URL for dynamic API endpoint management
-- **Infrastructure Modernization**: Eliminated all hardcoded ngrok URLs throughout the application with centralized config system in client/src/lib/config.ts
-- **Environment-Based Deployment**: Enhanced flexibility for different environments (development, staging, production) with single configuration change
-- **API URL Management**: Created fallback system ensuring compatibility while enabling easy updates of external API endpoints
-- **Comprehensive URL Migration**: Updated all API calls across 15+ files including authentication, services, appointments, customers, calls, and business management
+- **Complete .env Configuration Migration**: Successfully migrated from Replit Secrets to .env file configuration for all environment variables
+- **Centralized API Configuration**: Implemented unified makeAPIRequest() function in client/src/lib/config.ts replacing all hardcoded URLs
+- **Infrastructure Modernization**: Updated all API calls across 20+ files including business hours, customers, call conversations, services, dashboard, calendar, and authentication
+- **Environment-Based Deployment**: Enhanced flexibility for different environments with single .env configuration change
+- **API URL Management**: Created robust fallback system ensuring compatibility with current ngrok URL (https://332fcc80fcaf.ngrok-free.app)
+- **Verified API Integration**: Confirmed successful Flask API connectivity with business hours, customers, and subscription plans endpoints working correctly
 
 ### January 31, 2025
 - **Call Conversations System**: Built complete call management interface with scrollable call list and conversation viewer
