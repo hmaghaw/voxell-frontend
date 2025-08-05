@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getBusinessId } from "@/lib/auth";
 import { format } from "date-fns";
+import { makeAPIRequest } from "@/lib/config";
 
 interface CallRecord {
   call_sid: string;
@@ -64,21 +65,11 @@ export default function CallConversations() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/customers/list`, {
+      const data = await makeAPIRequest('/api/customers/list', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({ business_id: parseInt(businessId) }),
       });
       
-      if (!response.ok) {
-        console.error('Customers API error:', response.status);
-        return [];
-      }
-      
-      const data = await response.json();
       return Array.isArray(data) ? data : data.customers || [];
     },
     enabled: !!businessId,
@@ -102,21 +93,11 @@ export default function CallConversations() {
       
       console.log('Fetching calls with filters:', payload);
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/call-meta/list`, {
+      const data = await makeAPIRequest('/api/call-meta/list', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify(payload),
       });
       
-      if (!response.ok) {
-        console.error('Calls API error:', response.status);
-        throw new Error('Failed to fetch calls');
-      }
-      
-      const data = await response.json();
       console.log('Calls data:', data);
       return Array.isArray(data) ? data : data.calls || [];
     },
@@ -131,21 +112,11 @@ export default function CallConversations() {
       
       console.log('Fetching conversation for call_sid:', selectedCall.call_sid);
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/call-meta/conversation`, {
+      const data = await makeAPIRequest('/api/call-meta/conversation', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({ call_sid: selectedCall.call_sid }),
       });
       
-      if (!response.ok) {
-        console.error('Conversation API error:', response.status);
-        throw new Error('Failed to fetch conversation');
-      }
-      
-      const data = await response.json();
       console.log('Conversation data:', data);
       return Array.isArray(data) ? data : data.conversation || data.messages || [];
     },

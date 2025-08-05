@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Edit, Clock, Calendar, Save, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getBusinessId } from "@/lib/auth";
+import { makeAPIRequest } from "@/lib/config";
 
 interface BusinessHours {
   business_hours_id: number;
@@ -53,24 +54,13 @@ export default function BusinessHoursPage() {
       
       console.log('Fetching business hours for business_id:', businessId);
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business/working-hours`, {
+      const data = await makeAPIRequest('/api/business/working-hours', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({
           business_id: parseInt(businessId)
         }),
       });
       
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('API Error:', response.status, errorText);
-        throw new Error(`Failed to fetch business hours: ${response.status} ${errorText}`);
-      }
-      
-      const data = await response.json();
       console.log('Business hours data:', data);
       return data;
     },
@@ -85,17 +75,10 @@ export default function BusinessHoursPage() {
       open_time: string;
       close_time: string;
     }) => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/business-hours/update`, {
+      return await makeAPIRequest('/api/business-hours/update', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify(updateData),
       });
-      
-      if (!response.ok) throw new Error('Failed to update business hours');
-      return response.json();
     },
     onSuccess: () => {
       toast({

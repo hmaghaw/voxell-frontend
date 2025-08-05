@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Check, Star, Crown, Zap, Loader2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useQuery } from '@tanstack/react-query';
-import { apiRequest } from '@/lib/queryClient';
+import { makeAPIRequest } from '@/lib/config';
 
 interface PlanFeature {
   feature_name: string;
@@ -80,49 +80,7 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
   // Fetch subscription plans from external API
   const { data: plansData, isLoading, error } = useQuery({
     queryKey: ['subscription-plans'],
-    queryFn: async () => {
-      const baseUrl = import.meta.env.VITE_EXTERNAL_API_BASE_URL;
-      
-      console.log('Environment check:', {
-        baseUrl,
-        allEnvVars: import.meta.env
-      });
-      
-      if (!baseUrl || baseUrl === 'VITE_EXTERNAL_API_BASE_URL') {
-        throw new Error('API endpoint not configured properly. Please set VITE_EXTERNAL_API_BASE_URL in Replit Secrets.');
-      }
-      
-      try {
-        console.log('Fetching from:', `${baseUrl}/api/subscription-plans`);
-        
-        const response = await fetch(`${baseUrl}/api/subscription-plans`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true'
-          }
-        });
-        
-        console.log('Response status:', response.status);
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error('API Error:', errorText);
-          throw new Error(`API returned ${response.status}: ${response.statusText}`);
-        }
-        
-        const data = await response.json();
-        console.log('Subscription plans loaded successfully:', data);
-        return data;
-      } catch (networkError: any) {
-        console.error('Network error:', networkError);
-        // Check if it's a network connectivity issue
-        if (networkError.message.includes('fetch') || networkError.name === 'TypeError') {
-          throw new Error(`Cannot connect to API endpoint. Please check if your ngrok tunnel is active.`);
-        }
-        throw networkError;
-      }
-    },
+    queryFn: () => makeAPIRequest('/api/subscription-plans'),
   }) as { data: SubscriptionPlansResponse | undefined; isLoading: boolean; error: any };
 
   // Check for success/cancel parameters in URL

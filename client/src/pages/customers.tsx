@@ -18,6 +18,7 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { getBusinessId } from "@/lib/auth";
 import { format } from "date-fns";
+import { makeAPIRequest } from "@/lib/config";
 
 interface Customer {
   customer_id: number;
@@ -87,21 +88,11 @@ export default function CustomersPage() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/customers/list`, {
+      const data = await makeAPIRequest('/api/customers/list', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({ business_id: parseInt(businessId) }),
       });
       
-      if (!response.ok) {
-        console.error('Customers API error:', response.status);
-        throw new Error('Failed to fetch customers');
-      }
-      
-      const data = await response.json();
       return Array.isArray(data) ? data : data.customers || [];
     },
     enabled: !!businessId,
@@ -180,23 +171,13 @@ export default function CustomersPage() {
 
   const createCustomerMutation = useMutation({
     mutationFn: async (data: CustomerFormData) => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/customers/create`, {
+      return await makeAPIRequest('/api/customers/create', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({ 
           business_id: parseInt(businessId),
           ...data 
         }),
       });
-      
-      if (!response.ok) {
-        throw new Error('Failed to create customer');
-      }
-      
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/customers/list'] });
@@ -218,24 +199,14 @@ export default function CustomersPage() {
 
   const updateCustomerMutation = useMutation({
     mutationFn: async (data: CustomerFormData) => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/customers/update`, {
+      return await makeAPIRequest('/api/customers/update', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({ 
           customer_id: editingCustomer?.customer_id,
           business_id: parseInt(businessId),
           ...data 
         }),
       });
-      
-      if (!response.ok) {
-        throw new Error('Failed to update customer');
-      }
-      
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/customers/list'] });
@@ -258,23 +229,13 @@ export default function CustomersPage() {
 
   const deleteCustomerMutation = useMutation({
     mutationFn: async (customerId: number) => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/customers/delete`, {
+      return await makeAPIRequest('/api/customers/delete', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        },
         body: JSON.stringify({ 
           customer_id: customerId,
           business_id: parseInt(businessId)
         }),
       });
-      
-      if (!response.ok) {
-        throw new Error('Failed to delete customer');
-      }
-      
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/customers/list'] });
