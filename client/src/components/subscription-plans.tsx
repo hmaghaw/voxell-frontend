@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
+import StripeCheckout from "./stripe-checkout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -98,6 +100,33 @@ interface SubscriptionPlansProps {
 
 export default function SubscriptionPlans({ currentPlan = "starter" }: SubscriptionPlansProps) {
   const [isAnnual, setIsAnnual] = useState(false);
+  const { toast } = useToast();
+
+  // Check for success/cancel parameters in URL
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const success = urlParams.get('success');
+    const canceled = urlParams.get('canceled');
+    const plan = urlParams.get('plan');
+    const billing = urlParams.get('billing');
+
+    if (success === 'true' && plan) {
+      toast({
+        title: "Subscription Successful!",
+        description: `You've successfully subscribed to the ${plan} plan with ${billing} billing.`,
+      });
+      // Clean up URL parameters
+      window.history.replaceState({}, '', window.location.pathname);
+    } else if (canceled === 'true') {
+      toast({
+        title: "Subscription Canceled",
+        description: "Your subscription process was canceled. You can try again anytime.",
+        variant: "destructive",
+      });
+      // Clean up URL parameters
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [toast]);
 
   const handlePlanSelection = (planId: string, planName: string, price: number) => {
     if (planId === "enterprise") {
@@ -106,7 +135,7 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
       return;
     }
     
-    // Handle subscription change/upgrade
+    // This will be handled by the StripeCheckout component
     console.log(`Selected plan: ${planName} at $${price}/${isAnnual ? 'year' : 'month'}`);
   };
 
@@ -248,11 +277,13 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction 
-                            onClick={() => handlePlanSelection(plan.id, plan.name, price)}
+                          <StripeCheckout
+                            planType={plan.id as 'starter' | 'professional' | 'enterprise'}
+                            billingCycle={isAnnual ? 'annual' : 'monthly'}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90"
                           >
                             {currentPlan === "starter" && plan.id !== "starter" ? "Upgrade Now" : "Start Free Trial"}
-                          </AlertDialogAction>
+                          </StripeCheckout>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>

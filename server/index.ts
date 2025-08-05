@@ -2,6 +2,7 @@
 import express from "express";
 import { createServer } from "http";
 import { setupVite } from "./vite";
+import { stripe, SUBSCRIPTION_PLANS, type PlanType } from "./stripe";
 
 const PORT = process.env.PORT || 5000;
 
@@ -10,7 +11,85 @@ async function main() {
   console.log('🔗 All API calls go to external endpoints');
   
   const app = express();
+  app.use(express.json());
   const server = createServer(app);
+
+  // Stripe payment routes
+  app.post('/api/create-checkout-session', async (req, res) => {
+    try {
+      const { planType, billingCycle, successUrl, cancelUrl } = req.body;
+      
+      if (!SUBSCRIPTION_PLANS[planType as PlanType]) {
+        return res.status(400).json({ error: 'Invalid plan type' });
+      }
+
+      const plan = SUBSCRIPTION_PLANS[planType as PlanType];
+      const price = billingCycle === 'annual' ? plan.annualPrice : plan.monthlyPrice;
+      
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price_data: {
+              currency: 'usd',
+              product_data: {
+                name: plan.name,
+                description: `${plan.name} - ${billingCycle === 'annual' ? 'Annual' : 'Monthly'} billing`,
+              },
+              unit_amount: Math.round(price * 100), // Convert to cents
+              recurring: {
+                interval: billingCycle === 'annual' ? 'year' : 'month',
+              },
+            },
+            quantity: 1,
+          },
+        ],
+        mode: 'subscription',
+        success_url: successUrl || `${req.headers.origin}/settings?success=true&plan=${planType}`,
+        cancel_url: cancelUrl || `${req.headers.origin}/settings?canceled=true`,
+        metadata: {
+          planType,
+          billingCycle,
+        },
+      });
+
+      res.json({ sessionId: session.id, url: session.url });
+    } catch (error: any) {
+      console.error('Error creating checkout session:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Webhook to handle successful payments
+  app.post('/api/stripe-webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    let event;
+
+    try {
+      // In production, you should set this webhook secret in environment variables
+      event = stripe.webhooks.constructEvent(req.body, sig as string, process.env.STRIPE_WEBHOOK_SECRET || '');
+    } catch (err: any) {
+      console.log(`⚠️  Webhook signature verification failed.`, err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    // Handle the event
+    switch (event.type) {
+      case 'checkout.session.completed':
+        const session = event.data.object;
+        console.log('Payment succeeded:', session.id);
+        // Here you would typically update your database with the subscription info
+        break;
+      case 'invoice.payment_succeeded':
+        const invoice = event.data.object;
+        console.log('Invoice payment succeeded:', invoice.id);
+        break;
+      default:
+        console.log(`Unhandled event type ${event.type}`);
+    }
+
+    res.json({ received: true });
+  });
   
   await setupVite(app, server);
   
