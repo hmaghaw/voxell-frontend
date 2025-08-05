@@ -51,7 +51,7 @@ export default function SubscriptionPlansStable({ currentPlan = "starter" }: Sub
   
   const customerId = businessId ? parseInt(businessId) : (fallbackId ? parseInt(fallbackId) : null);
   
-  console.log('💼 Using customer_id:', customerId, 'for subscription plans API');
+  console.log('💼 Using business_id:', customerId, 'for subscription plans API');
 
   // Fetch subscription plans from external API - always called
   const { data: plansData, isLoading, error } = useQuery({
@@ -61,7 +61,7 @@ export default function SubscriptionPlansStable({ currentPlan = "starter" }: Sub
         throw new Error('No business ID available - please log in');
       }
       
-      console.log('Fetching subscription plans for customer_id:', customerId);
+      console.log('Fetching subscription plans for business_id:', customerId);
       
       return makeAPIRequest('/api/subscription-plans', {
         method: 'POST',
@@ -73,7 +73,7 @@ export default function SubscriptionPlansStable({ currentPlan = "starter" }: Sub
           'Accept': 'application/json'
         },
         body: JSON.stringify({
-          customer_id: customerId
+          business_id: customerId
         })
       });
     },
