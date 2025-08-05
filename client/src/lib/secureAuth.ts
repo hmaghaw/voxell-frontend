@@ -1,5 +1,6 @@
 // Secure authentication implementation for Elite Wellness Spa
 // Connects to external APIs for credential validation
+import { API_CONFIG } from './config';
 
 export interface SecureLoginData {
   email: string;
@@ -36,8 +37,8 @@ export interface SocialLoginData {
 // Primary authentication method - connects to your business API
 export const authenticateSecurely = async (credentials: SecureLoginData): Promise<AuthResponse> => {
   try {
-    // Connect to your Flask authentication API
-    const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/auth/login`, {
+    // Connect to your Flask authentication API using centralized config
+    const response = await fetch(`${API_CONFIG.BASE_URL}/api/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

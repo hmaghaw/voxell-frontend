@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { getBusinessId } from "@/lib/auth";
+import { API_CONFIG } from "@/lib/config";
 import { format, isToday, startOfWeek, endOfWeek, startOfDay, endOfDay } from "date-fns";
 import { useLocation } from "wouter";
 
@@ -76,7 +77,7 @@ export default function Dashboard() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/appointments/list`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/api/appointments/list`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -98,7 +99,7 @@ export default function Dashboard() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/call-meta/list`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/api/call-meta/list`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -120,7 +121,7 @@ export default function Dashboard() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/customers/list`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/api/customers/list`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

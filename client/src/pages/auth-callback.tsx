@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
+import { API_CONFIG } from "@/lib/config";
 // Remove the import since we're handling everything in the callback component
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -48,7 +49,7 @@ export default function AuthCallback() {
         // **PRODUCTION CODE**: Exchange authorization code for user data via your Flask API
         setMessage(`Exchanging ${provider} authorization code...`);
         
-        const socialAuthResponse = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/auth/social/callback`, {
+        const socialAuthResponse = await fetch(`${API_CONFIG.BASE_URL}/api/auth/social/callback`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

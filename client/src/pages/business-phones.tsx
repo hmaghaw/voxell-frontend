@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Phone, Search, Trash2, ShoppingCart, Loader2 } from "lucide-react";
 import { getBusinessId } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
+import { API_CONFIG } from "@/lib/config";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { makeAPIRequest } from "@/lib/config";
 
@@ -168,7 +169,7 @@ export default function BusinessPhones() {
   // Delete phone number mutation
   const deletePhoneMutation = useMutation({
     mutationFn: async ({ phoneSid }: { phoneSid: string }) => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/twilio/delete-phone`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/api/twilio/delete-phone`, {
         method: 'DELETE',
         headers: { 
           'Content-Type': 'application/json',
