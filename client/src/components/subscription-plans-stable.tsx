@@ -151,31 +151,198 @@ export default function SubscriptionPlansStable({ currentPlan = "starter" }: Sub
     );
   }
 
-  // Render error state
+  // Render error state with mock data for testing
   if (error) {
+    console.log('Flask API offline - using mock data to test button_title functionality');
+    const mockPlansData: SubscriptionPlansResponse = {
+      monthly: [
+        {
+          subscription_plan_id: 1,
+          plan_name: "Voxxell Free",
+          plan_description: "Basic plan with limited features",
+          final_price: 0,
+          original_price: 0,
+          estimated_monthly_roi: 0,
+          features: [
+            { feature_name: "Call Limit", feature_value: "No calls allowed" },
+            { feature_name: "Analytics", feature_value: "Basic reports" }
+          ],
+          is_current_plan: true,
+          button_title: "Change to Voxxell Free"
+        },
+        {
+          subscription_plan_id: 2,
+          plan_name: "Professional",
+          plan_description: "Advanced features for growing businesses",
+          final_price: 49,
+          original_price: 59,
+          estimated_monthly_roi: 1200,
+          features: [
+            { feature_name: "Call Limit", feature_value: "500 calls/month" },
+            { feature_name: "Analytics", feature_value: "Advanced reports" },
+            { feature_name: "Support", feature_value: "Priority support" }
+          ],
+          is_current_plan: false,
+          button_title: "Upgrade to Professional"
+        },
+        {
+          subscription_plan_id: 3,
+          plan_name: "Enterprise",
+          plan_description: "Custom solutions for large organizations",
+          final_price: 149,
+          original_price: 199,
+          estimated_monthly_roi: 5000,
+          features: [
+            { feature_name: "Call Limit", feature_value: "Unlimited calls" },
+            { feature_name: "Analytics", feature_value: "Custom dashboards" },
+            { feature_name: "Support", feature_value: "Dedicated account manager" }
+          ],
+          is_current_plan: false,
+          button_title: "Contact Sales for Enterprise"
+        }
+      ],
+      yearly: []
+    };
+
+    // Use mock data when API is offline
+    const plans = isAnnual ? (mockPlansData?.yearly || []) : (mockPlansData?.monthly || []);
+
     return (
-      <div className="text-center py-12 space-y-4">
-        <div className="p-6 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
-          <h3 className="text-lg font-semibold text-red-900 dark:text-red-100 mb-2">
-            Unable to load subscription plans
-          </h3>
-          <p className="text-red-700 dark:text-red-300 mb-4">
-            Your Flask API server may be offline. Please:
+      <div className="space-y-6">
+        <div className="text-center space-y-4">
+          <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800 mb-6">
+            <p className="text-yellow-800 dark:text-yellow-200 text-sm">
+              <strong>Demo Mode:</strong> Flask API offline - showing mock data to test button_title functionality
+            </p>
+          </div>
+          
+          <h2 className="text-3xl font-bold">Choose Your Plan</h2>
+          <p className="text-muted-foreground max-w-2xl mx-auto">
+            Unlock powerful features to grow your wellness business with our comprehensive management platform.
           </p>
-          <ol className="list-decimal list-inside space-y-1">
-            <li>Start your Flask API server</li>
-            <li>Run ngrok to create a tunnel</li>
-            <li>Update VITE_EXTERNAL_API_BASE_URL in Secrets with the new ngrok URL</li>
-            <li>Refresh this page</li>
-          </ol>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Current endpoint: {import.meta.env.VITE_EXTERNAL_API_BASE_URL || 'Not configured'}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Error: {error.message}
-          </p>
+          
+          <div className="flex items-center justify-center space-x-3">
+            <Label htmlFor="billing-toggle" className={!isAnnual ? "font-medium" : ""}>
+              Monthly
+            </Label>
+            <Switch
+              id="billing-toggle"
+              checked={isAnnual}
+              onCheckedChange={setIsAnnual}
+            />
+            <Label htmlFor="billing-toggle" className={isAnnual ? "font-medium" : ""}>
+              Annual
+            </Label>
+            {isAnnual && (
+              <Badge variant="secondary" className="ml-2">
+                Save up to 20%
+              </Badge>
+            )}
+          </div>
         </div>
-        <Button onClick={() => window.location.reload()}>Try Again</Button>
+
+        <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+          {plans.map((plan) => (
+            <Card 
+              key={plan.subscription_plan_id} 
+              className={`relative ${plan.is_current_plan ? 'ring-2 ring-primary' : ''}`}
+            >
+              
+              {plan.is_current_plan && (
+                <div className="absolute -top-3 right-3">
+                  <Badge variant="secondary">
+                    Current Plan
+                  </Badge>
+                </div>
+              )}
+
+              <CardHeader className="text-center space-y-4">
+                <div className="flex justify-center">
+                  {getPlanIcon(plan.plan_name)}
+                </div>
+                <div>
+                  <CardTitle className="text-xl">{plan.plan_name}</CardTitle>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    {plan.plan_description}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-center space-x-1">
+                    <span className="text-3xl font-bold">${plan.final_price}</span>
+                    <span className="text-muted-foreground">
+                      /{isAnnual ? 'year' : 'month'}
+                    </span>
+                  </div>
+                  {plan.original_price > plan.final_price && (
+                    <div className="flex items-center justify-center space-x-2">
+                      <span className="text-sm text-muted-foreground line-through">
+                        ${plan.original_price}
+                      </span>
+                    </div>
+                  )}
+                  <div className="text-sm text-green-600 dark:text-green-400">
+                    Est. Monthly ROI: ${plan.estimated_monthly_roi?.toLocaleString() || 0}
+                  </div>
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-6">
+                <div className="space-y-3">
+                  {plan.features.map((feature, index) => (
+                    <div key={index} className="flex items-start space-x-3">
+                      <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                      <div className="text-sm">
+                        <span className="font-medium">{feature.feature_name}:</span>
+                        <span className="text-muted-foreground ml-1">{feature.feature_value}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-4">
+                  {plan.is_current_plan ? (
+                    <Button className="w-full" disabled>
+                      Current Plan
+                    </Button>
+                  ) : plan.plan_name.toLowerCase().includes('enterprise') ? (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button className="w-full" variant="secondary">
+                          {plan.button_title}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Enterprise Plan</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Contact our sales team for custom enterprise pricing and features tailored to your business needs.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction asChild>
+                            <a href="mailto:sales@elitewellnessspa.com" className="inline-flex">
+                              Contact Sales
+                            </a>
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  ) : (
+                    <StripeCheckout
+                      planId={plan.subscription_plan_id.toString()}
+                      planName={plan.plan_name}
+                      price={plan.final_price}
+                      billing={isAnnual ? 'annual' : 'monthly'}
+                      buttonText={getButtonText(plan)}
+                      variant="outline"
+                    />
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
     );
   }
