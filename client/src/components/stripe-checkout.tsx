@@ -38,6 +38,11 @@ export default function StripeCheckout({
     setIsLoading(true);
 
     try {
+      const successUrl = `${window.location.origin}/settings?success=true&plan=${planType}&billing=${billingCycle}`;
+      const cancelUrl = `${window.location.origin}/settings?canceled=true`;
+      
+      console.log('Creating Stripe checkout with URLs:', { successUrl, cancelUrl });
+      
       // Create checkout session
       const response = await fetch('/api/create-checkout-session', {
         method: 'POST',
@@ -47,8 +52,8 @@ export default function StripeCheckout({
         body: JSON.stringify({
           planType,
           billingCycle,
-          successUrl: `${window.location.origin}/settings?success=true&plan=${planType}&billing=${billingCycle}`,
-          cancelUrl: `${window.location.origin}/settings?canceled=true`,
+          successUrl,
+          cancelUrl,
         }),
       });
 

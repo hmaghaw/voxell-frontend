@@ -14,10 +14,28 @@ async function main() {
   app.use(express.json());
   const server = createServer(app);
 
+  // Test route to debug redirects
+  app.get('/api/test-redirect', (req, res) => {
+    const host = req.get('host');
+    const protocol = req.protocol;
+    const replitDomains = process.env.REPLIT_DOMAINS;
+    res.json({
+      host,
+      protocol,
+      replitDomains,
+      constructedUrl: `https://${replitDomains || host}/settings?success=true`
+    });
+  });
+
   // Stripe payment routes
   app.post('/api/create-checkout-session', async (req, res) => {
     try {
       const { planType, billingCycle, successUrl, cancelUrl } = req.body;
+      
+      console.log('Creating checkout session for:', { planType, billingCycle });
+      console.log('Request headers host:', req.get('host'));
+      console.log('Request protocol:', req.protocol);
+      console.log('Success URL will be:', successUrl);
       
       if (!SUBSCRIPTION_PLANS[planType as PlanType]) {
         return res.status(400).json({ error: 'Invalid plan type' });
@@ -45,14 +63,20 @@ async function main() {
           },
         ],
         mode: 'subscription',
-        success_url: successUrl || `${req.headers.origin}/settings?success=true&plan=${planType}`,
-        cancel_url: cancelUrl || `${req.headers.origin}/settings?canceled=true`,
+        success_url: successUrl || `https://${process.env.REPLIT_DOMAINS || req.get('host')}/settings?success=true&plan=${planType}&billing=${billingCycle}`,
+        cancel_url: cancelUrl || `https://${process.env.REPLIT_DOMAINS || req.get('host')}/settings?canceled=true`,
         metadata: {
           planType,
           billingCycle,
         },
       });
 
+      console.log('Stripe session created successfully:', {
+        sessionId: session.id,
+        successUrl: session.success_url,
+        cancelUrl: session.cancel_url
+      });
+      
       res.json({ sessionId: session.id, url: session.url });
     } catch (error: any) {
       console.error('Error creating checkout session:', error);
