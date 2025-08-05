@@ -3,24 +3,27 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { getBusinessId } from '@/lib/auth';
 
 // Initialize Stripe
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY!);
 
 interface StripeCheckoutProps {
-  planType: 'starter' | 'professional' | 'enterprise';
-  billingCycle: 'monthly' | 'annual';
-  children: React.ReactNode;
-  className?: string;
-  disabled?: boolean;
+  planId: string;
+  planName: string;
+  price: number;
+  billing: 'monthly' | 'annual';
+  buttonText: string;
+  variant?: 'default' | 'outline' | 'secondary';
 }
 
 export default function StripeCheckout({ 
-  planType, 
-  billingCycle, 
-  children, 
-  className,
-  disabled = false 
+  planId,
+  planName,
+  price,
+  billing,
+  buttonText,
+  variant = 'default'
 }: StripeCheckoutProps) {
   const [isLoading, setIsLoading] = React.useState(false);
   const { toast } = useToast();
@@ -35,25 +38,48 @@ export default function StripeCheckout({
       return;
     }
 
+    // Get business ID for metadata
+    const businessId = getBusinessId();
+    const fallbackId = localStorage.getItem('business_id') || 
+                      localStorage.getItem('customer_id') ||
+                      localStorage.getItem('businessId');
+    
+    const customerId = businessId ? parseInt(businessId) : (fallbackId ? parseInt(fallbackId) : null);
+
+    if (!customerId) {
+      toast({
+        title: "Authentication Error",
+        description: "Please log in to continue with your subscription.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      const successUrl = `${window.location.origin}/settings?success=true&plan=${planType}&billing=${billingCycle}`;
+      const successUrl = `${window.location.origin}/settings?success=true&plan=${planName}&billing=${billing}`;
       const cancelUrl = `${window.location.origin}/settings?canceled=true`;
       
       console.log('Creating Stripe checkout with URLs:', { successUrl, cancelUrl });
       
-      // Create checkout session
+      // Create checkout session with business_id metadata and subscription pricing
       const response = await fetch('/api/create-checkout-session', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          planType,
-          billingCycle,
+          planId,
+          planName,
+          price,
+          billing,
+          businessId: customerId,
           successUrl,
           cancelUrl,
+          metadata: {
+            business_id: customerId.toString()
+          }
         }),
       });
 
@@ -96,8 +122,9 @@ export default function StripeCheckout({
   return (
     <Button
       onClick={handleSubscribe}
-      disabled={disabled || isLoading}
-      className={className}
+      disabled={isLoading}
+      variant={variant}
+      className="w-full"
     >
       {isLoading ? (
         <>
@@ -105,7 +132,7 @@ export default function StripeCheckout({
           Processing...
         </>
       ) : (
-        children
+        buttonText
       )}
     </Button>
   );

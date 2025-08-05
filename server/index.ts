@@ -30,20 +30,18 @@ async function main() {
   // Stripe payment routes
   app.post('/api/create-checkout-session', async (req, res) => {
     try {
-      const { planType, billingCycle, successUrl, cancelUrl } = req.body;
+      const { planId, planName, price, billing, businessId, successUrl, cancelUrl, metadata } = req.body;
       
-      console.log('Creating checkout session for:', { planType, billingCycle });
+      console.log('Creating checkout session for:', { planId, planName, price, billing, businessId });
       console.log('Request headers host:', req.get('host'));
       console.log('Request protocol:', req.protocol);
       console.log('Success URL will be:', successUrl);
+      console.log('Metadata:', metadata);
       
-      if (!SUBSCRIPTION_PLANS[planType as PlanType]) {
-        return res.status(400).json({ error: 'Invalid plan type' });
+      if (!planId || !planName || price === undefined || !billing || !businessId) {
+        return res.status(400).json({ error: 'Missing required fields: planId, planName, price, billing, businessId' });
       }
 
-      const plan = SUBSCRIPTION_PLANS[planType as PlanType];
-      const price = billingCycle === 'annual' ? plan.annualPrice : plan.monthlyPrice;
-      
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ['card'],
         line_items: [
@@ -51,23 +49,27 @@ async function main() {
             price_data: {
               currency: 'usd',
               product_data: {
-                name: plan.name,
-                description: `${plan.name} - ${billingCycle === 'annual' ? 'Annual' : 'Monthly'} billing`,
+                name: planName,
+                description: `${planName} - ${billing === 'annual' ? 'Annual' : 'Monthly'} billing`,
               },
               unit_amount: Math.round(price * 100), // Convert to cents
               recurring: {
-                interval: billingCycle === 'annual' ? 'year' : 'month',
+                interval: billing === 'annual' ? 'year' : 'month',
               },
             },
             quantity: 1,
           },
         ],
         mode: 'subscription',
-        success_url: successUrl || `https://${process.env.REPLIT_DOMAINS || req.get('host')}/settings?success=true&plan=${planType}&billing=${billingCycle}`,
+        success_url: successUrl || `https://${process.env.REPLIT_DOMAINS || req.get('host')}/settings?success=true&plan=${planName}&billing=${billing}`,
         cancel_url: cancelUrl || `https://${process.env.REPLIT_DOMAINS || req.get('host')}/settings?canceled=true`,
         metadata: {
-          planType,
-          billingCycle,
+          business_id: businessId.toString(),
+          plan_id: planId,
+          plan_name: planName,
+          billing_cycle: billing,
+          price: price.toString(),
+          ...metadata
         },
       });
 
