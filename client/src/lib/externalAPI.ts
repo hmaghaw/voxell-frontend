@@ -1,5 +1,5 @@
 // External API service for appointment management
-const EXTERNAL_API_BASE = "https://8e87a6b0797a.ngrok-free.app";
+const EXTERNAL_API_BASE = "https://332fcc80fcaf.ngrok-free.app";
 
 interface ServiceRequest {
   business_id: number;

@@ -87,7 +87,7 @@ export default function CustomersPage() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/customers/list', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/customers/list', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -113,7 +113,7 @@ export default function CustomersPage() {
     queryFn: async () => {
       if (!businessId || !viewingCalls) return [];
       
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/call-meta/list', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/call-meta/list', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -144,7 +144,7 @@ export default function CustomersPage() {
       
       console.log('Fetching conversation for call_sid:', selectedCall.call_sid);
       
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/call-meta/conversation', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/call-meta/conversation', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -180,7 +180,7 @@ export default function CustomersPage() {
 
   const createCustomerMutation = useMutation({
     mutationFn: async (data: CustomerFormData) => {
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/customers/create', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/customers/create', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -218,7 +218,7 @@ export default function CustomersPage() {
 
   const updateCustomerMutation = useMutation({
     mutationFn: async (data: CustomerFormData) => {
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/customers/update', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/customers/update', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -258,7 +258,7 @@ export default function CustomersPage() {
 
   const deleteCustomerMutation = useMutation({
     mutationFn: async (customerId: number) => {
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/customers/delete', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/customers/delete', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

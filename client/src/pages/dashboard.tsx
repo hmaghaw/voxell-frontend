@@ -76,7 +76,7 @@ export default function Dashboard() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/appointments/list', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/appointments/list', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -98,7 +98,7 @@ export default function Dashboard() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/call-meta/list', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/call-meta/list', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -120,7 +120,7 @@ export default function Dashboard() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/customers/list', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/customers/list', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -142,7 +142,7 @@ export default function Dashboard() {
     queryFn: async () => {
       if (!businessId) return [];
       
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/services', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/business/services', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

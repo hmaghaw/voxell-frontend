@@ -61,7 +61,7 @@ export default function BusinessPhones() {
       
       console.log('Fetching business phones for business_id:', businessId);
       
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/business/phones', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/business/phones', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -103,7 +103,7 @@ export default function BusinessPhones() {
 
       console.log('Search payload:', payload);
 
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/twilio/available-numbers', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/twilio/available-numbers', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -144,7 +144,7 @@ export default function BusinessPhones() {
   // Purchase number mutation
   const purchaseNumberMutation = useMutation({
     mutationFn: async ({ phoneNumber, businessName }: { phoneNumber: string; businessName: string }) => {
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/twilio/purchase-and-configure', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/twilio/purchase-and-configure', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -184,7 +184,7 @@ export default function BusinessPhones() {
   // Delete phone number mutation
   const deletePhoneMutation = useMutation({
     mutationFn: async ({ phoneSid }: { phoneSid: string }) => {
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/twilio/delete-phone', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/twilio/delete-phone', {
         method: 'DELETE',
         headers: { 
           'Content-Type': 'application/json',

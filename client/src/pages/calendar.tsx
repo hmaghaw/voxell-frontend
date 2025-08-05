@@ -55,7 +55,7 @@ export default function Calendar() {
         end_date: dateRange.end
       };
 
-      const response = await fetch('https://8e87a6b0797a.ngrok-free.app/api/appointments/business', {
+      const response = await fetch('https://332fcc80fcaf.ngrok-free.app/api/appointments/business', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
