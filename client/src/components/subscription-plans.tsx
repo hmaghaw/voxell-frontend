@@ -81,19 +81,33 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
   const { data: plansData, isLoading, error } = useQuery({
     queryKey: ['subscription-plans'],
     queryFn: async () => {
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || 'https://8e87a6b0797a.ngrok-free.app'}/api/subscription-plans`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true'
-        }
-      });
+      const baseUrl = import.meta.env.VITE_EXTERNAL_API_BASE_URL;
       
-      if (!response.ok) {
-        throw new Error(`Failed to fetch subscription plans: ${response.statusText}`);
+      if (!baseUrl) {
+        throw new Error('API endpoint not configured. Please update your ngrok URL in the VITE_EXTERNAL_API_BASE_URL environment variable.');
       }
       
-      return response.json();
+      try {
+        const response = await fetch(`${baseUrl}/api/subscription-plans`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'ngrok-skip-browser-warning': 'true'
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error(`API returned ${response.status}: ${response.statusText}`);
+        }
+        
+        return response.json();
+      } catch (networkError: any) {
+        // Check if it's a network connectivity issue
+        if (networkError.message.includes('fetch') || networkError.name === 'TypeError') {
+          throw new Error(`Cannot connect to API endpoint. Please check if your ngrok tunnel is active and update VITE_EXTERNAL_API_BASE_URL.`);
+        }
+        throw networkError;
+      }
     },
   }) as { data: SubscriptionPlansResponse | undefined; isLoading: boolean; error: any };
 
@@ -147,8 +161,20 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
 
   if (error) {
     return (
-      <div className="text-center py-12">
-        <p className="text-red-500 mb-4">Failed to load subscription plans</p>
+      <div className="text-center py-12 max-w-md mx-auto">
+        <p className="text-red-500 mb-4 font-semibold">Failed to load subscription plans</p>
+        <div className="text-sm text-muted-foreground mb-6 text-left bg-muted/50 p-4 rounded-lg">
+          <p className="font-medium mb-2">To fix this issue:</p>
+          <ol className="list-decimal list-inside space-y-1">
+            <li>Start your Flask API server with ngrok</li>
+            <li>Copy the ngrok URL (e.g., https://abc123.ngrok-free.app)</li>
+            <li>Set it as VITE_EXTERNAL_API_BASE_URL in Secrets</li>
+            <li>Click "Try Again" below</li>
+          </ol>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Current error: {error.message}
+          </p>
+        </div>
         <Button onClick={() => window.location.reload()}>Try Again</Button>
       </div>
     );
