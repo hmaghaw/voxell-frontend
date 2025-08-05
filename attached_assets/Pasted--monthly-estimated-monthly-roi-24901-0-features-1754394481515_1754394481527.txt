@@ -1,0 +1,213 @@
+{
+    "monthly": [
+        {
+            "estimated_monthly_roi": 24901.0,
+            "features": [
+                {
+                    "feature_name": "Call Limit",
+                    "feature_value": "Up to 500 calls/month"
+                },
+                {
+                    "feature_name": "Voice AI Integrations",
+                    "feature_value": "Basic voice AI integrations"
+                },
+                {
+                    "feature_name": "Support",
+                    "feature_value": "Business hours support (EST)"
+                },
+                {
+                    "feature_name": "Language Support",
+                    "feature_value": "Canadian English & French"
+                },
+                {
+                    "feature_name": "Analytics Dashboard",
+                    "feature_value": "Basic analytics dashboard"
+                }
+            ],
+            "final_price": 99.0,
+            "original_price": 99.0,
+            "plan_description": "Perfect for small Canadian businesses getting started with voice AI",
+            "plan_name": "Voxxell Starter",
+            "subscription_plan_id": 1
+        },
+        {
+            "estimated_monthly_roi": 24751.0,
+            "features": [
+                {
+                    "feature_name": "Call Limit",
+                    "feature_value": "Up to 2,000 calls/month"
+                },
+                {
+                    "feature_name": "Voice AI Integrations",
+                    "feature_value": "Advanced voice AI integrations"
+                },
+                {
+                    "feature_name": "Support",
+                    "feature_value": "Priority support (extended hours)"
+                },
+                {
+                    "feature_name": "Analytics & Reporting",
+                    "feature_value": "Advanced analytics & reporting"
+                },
+                {
+                    "feature_name": "Support Channels",
+                    "feature_value": "Email & chat support"
+                },
+                {
+                    "feature_name": "Includes",
+                    "feature_value": "Everything in Starter"
+                }
+            ],
+            "final_price": 249.0,
+            "original_price": 249.0,
+            "plan_description": "Ideal for growing SMBs needing advanced voice AI capabilities",
+            "plan_name": "Voxxell Professional",
+            "subscription_plan_id": 3
+        },
+        {
+            "estimated_monthly_roi": 24401.0,
+            "features": [
+                {
+                    "feature_name": "Includes",
+                    "feature_value": "Everything in Professional"
+                },
+                {
+                    "feature_name": "Call Limit",
+                    "feature_value": "Unlimited calls"
+                },
+                {
+                    "feature_name": "Voice AI Integrations",
+                    "feature_value": "Custom voice AI integrations"
+                },
+                {
+                    "feature_name": "Account Management",
+                    "feature_value": "Dedicated account manager"
+                },
+                {
+                    "feature_name": "Analytics & Reporting",
+                    "feature_value": "Custom analytics & white-label reporting"
+                },
+                {
+                    "feature_name": "Support",
+                    "feature_value": "24/7 dedicated support hotline"
+                },
+                {
+                    "feature_name": "Security & Compliance",
+                    "feature_value": "Enterprise-grade security & compliance"
+                }
+            ],
+            "final_price": 599.0,
+            "original_price": 599.0,
+            "plan_description": "Comprehensive solution for established businesses with high call volumes",
+            "plan_name": "Voxxell Enterprise",
+            "subscription_plan_id": 5
+        }
+    ],
+    "yearly": [
+        {
+            "annual_savings": 240.0,
+            "estimated_monthly_roi": 24921.0,
+            "features": [
+                {
+                    "feature_name": "Call Limit",
+                    "feature_value": "Up to 500 calls/month"
+                },
+                {
+                    "feature_name": "Voice AI Integrations",
+                    "feature_value": "Basic voice AI integrations"
+                },
+                {
+                    "feature_name": "Support",
+                    "feature_value": "Business hours support (EST)"
+                },
+                {
+                    "feature_name": "Language Support",
+                    "feature_value": "Canadian English & French"
+                },
+                {
+                    "feature_name": "Analytics Dashboard",
+                    "feature_value": "Basic analytics dashboard"
+                }
+            ],
+            "final_price": 79.0,
+            "original_price": 99.0,
+            "plan_description": "Perfect for small Canadian businesses getting started with voice AI",
+            "plan_name": "Voxxell Starter",
+            "subscription_plan_id": 2
+        },
+        {
+            "annual_savings": 600.0,
+            "estimated_monthly_roi": 24801.0,
+            "features": [
+                {
+                    "feature_name": "Includes",
+                    "feature_value": "Everything in Starter"
+                },
+                {
+                    "feature_name": "Call Limit",
+                    "feature_value": "Up to 2,000 calls/month"
+                },
+                {
+                    "feature_name": "Voice AI Integrations",
+                    "feature_value": "Advanced voice AI integrations"
+                },
+                {
+                    "feature_name": "Support",
+                    "feature_value": "Priority support (extended hours)"
+                },
+                {
+                    "feature_name": "Analytics & Reporting",
+                    "feature_value": "Advanced analytics & reporting"
+                },
+                {
+                    "feature_name": "Support Channels",
+                    "feature_value": "Email & chat support"
+                }
+            ],
+            "final_price": 199.0,
+            "original_price": 249.0,
+            "plan_description": "Ideal for growing SMBs needing advanced voice AI capabilities",
+            "plan_name": "Voxxell Professional",
+            "subscription_plan_id": 4
+        },
+        {
+            "annual_savings": 1440.0,
+            "estimated_monthly_roi": 24521.0,
+            "features": [
+                {
+                    "feature_name": "Includes",
+                    "feature_value": "Everything in Professional"
+                },
+                {
+                    "feature_name": "Call Limit",
+                    "feature_value": "Unlimited calls"
+                },
+                {
+                    "feature_name": "Voice AI Integrations",
+                    "feature_value": "Custom voice AI integrations"
+                },
+                {
+                    "feature_name": "Account Management",
+                    "feature_value": "Dedicated account manager"
+                },
+                {
+                    "feature_name": "Analytics & Reporting",
+                    "feature_value": "Custom analytics & white-label reporting"
+                },
+                {
+                    "feature_name": "Support",
+                    "feature_value": "24/7 dedicated support hotline"
+                },
+                {
+                    "feature_name": "Security & Compliance",
+                    "feature_value": "Enterprise-grade security & compliance"
+                }
+            ],
+            "final_price": 479.0,
+            "original_price": 599.0,
+            "plan_description": "Comprehensive solution for established businesses with high call volumes",
+            "plan_name": "Voxxell Enterprise",
+            "subscription_plan_id": 6
+        }
+    ]
+}

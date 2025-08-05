@@ -6,93 +6,68 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Check, Star, Crown, Zap } from "lucide-react";
+import { Check, Star, Crown, Zap, Loader2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { useQuery } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
 
 interface PlanFeature {
-  text: string;
-  included: boolean;
+  feature_name: string;
+  feature_value: string;
 }
 
 interface SubscriptionPlan {
-  id: string;
-  name: string;
-  description: string;
-  monthlyPrice: number;
-  annualPrice: number;
-  icon: React.ReactNode;
-  popular?: boolean;
+  subscription_plan_id: number;
+  plan_name: string;
+  plan_description: string;
+  final_price: number;
+  original_price: number;
+  estimated_monthly_roi: number;
+  annual_savings?: number;
   features: PlanFeature[];
-  buttonText: string;
-  buttonVariant: "default" | "outline" | "secondary";
 }
 
-const plans: SubscriptionPlan[] = [
-  {
-    id: "starter",
-    name: "Starter",
-    description: "Perfect for small wellness spas getting started",
-    monthlyPrice: 99,
-    annualPrice: 79, // 20% discount
-    icon: <Zap className="w-6 h-6" />,
-    features: [
-      { text: "Up to 500 calls/month", included: true },
-      { text: "Basic appointment booking", included: true },
-      { text: "Customer management", included: true },
-      { text: "English & French support", included: true },
-      { text: "Basic analytics dashboard", included: true },
-      { text: "Email support", included: true },
-      { text: "Advanced reporting", included: false },
-      { text: "Priority support", included: false },
-      { text: "Custom integrations", included: false }
-    ],
-    buttonText: "Start Free Trial",
-    buttonVariant: "outline"
-  },
-  {
-    id: "professional",
-    name: "Professional",
-    description: "Ideal for growing spas needing advanced capabilities",
-    monthlyPrice: 249,
-    annualPrice: 199, // 20% discount
-    icon: <Star className="w-6 h-6" />,
-    popular: true,
-    features: [
-      { text: "Up to 2,000 calls/month", included: true },
-      { text: "Advanced appointment booking", included: true },
-      { text: "Customer management & CRM", included: true },
-      { text: "English & French support", included: true },
-      { text: "Advanced analytics dashboard", included: true },
-      { text: "Priority support (extended hours)", included: true },
-      { text: "Advanced reporting & insights", included: true },
-      { text: "Email & chat support", included: true },
-      { text: "Custom integrations", included: false }
-    ],
-    buttonText: "Start Free Trial",
-    buttonVariant: "default"
-  },
-  {
-    id: "enterprise",
-    name: "Enterprise",
-    description: "Comprehensive solution for established wellness businesses",
-    monthlyPrice: 599,
-    annualPrice: 479, // 20% discount
-    icon: <Crown className="w-6 h-6" />,
-    features: [
-      { text: "Unlimited calls", included: true },
-      { text: "Advanced appointment booking", included: true },
-      { text: "Full CRM & customer management", included: true },
-      { text: "English & French support", included: true },
-      { text: "Enterprise analytics dashboard", included: true },
-      { text: "Dedicated account manager", included: true },
-      { text: "Custom analytics & white-label reporting", included: true },
-      { text: "24/7 dedicated support hotline", included: true },
-      { text: "Custom integrations & API access", included: true }
-    ],
-    buttonText: "Contact Sales",
-    buttonVariant: "secondary"
-  }
-];
+interface SubscriptionPlansResponse {
+  monthly: SubscriptionPlan[];
+  yearly: SubscriptionPlan[];
+}
+
+// Helper function to get plan icon based on name
+const getPlanIcon = (planName: string): React.ReactNode => {
+  const name = planName.toLowerCase();
+  if (name.includes('starter')) return <Zap className="w-6 h-6" />;
+  if (name.includes('professional')) return <Star className="w-6 h-6" />;
+  if (name.includes('enterprise')) return <Crown className="w-6 h-6" />;
+  return <Zap className="w-6 h-6" />;
+};
+
+// Helper function to determine if plan is popular (usually Professional)
+const isPlanPopular = (planName: string): boolean => {
+  return planName.toLowerCase().includes('professional');
+};
+
+// Helper function to get plan ID for Stripe
+const getPlanId = (planName: string): string => {
+  const name = planName.toLowerCase();
+  if (name.includes('starter')) return 'starter';
+  if (name.includes('professional')) return 'professional';
+  if (name.includes('enterprise')) return 'enterprise';
+  return 'starter';
+};
+
+// Helper function to get button text
+const getButtonText = (planName: string): string => {
+  if (planName.toLowerCase().includes('enterprise')) return 'Contact Sales';
+  return 'Start Free Trial';
+};
+
+// Helper function to get button variant
+const getButtonVariant = (planName: string): "default" | "outline" | "secondary" => {
+  const name = planName.toLowerCase();
+  if (name.includes('professional')) return 'default';
+  if (name.includes('enterprise')) return 'secondary';
+  return 'outline';
+};
 
 interface SubscriptionPlansProps {
   currentPlan?: string;
@@ -101,6 +76,26 @@ interface SubscriptionPlansProps {
 export default function SubscriptionPlans({ currentPlan = "starter" }: SubscriptionPlansProps) {
   const [isAnnual, setIsAnnual] = useState(false);
   const { toast } = useToast();
+
+  // Fetch subscription plans from external API
+  const { data: plansData, isLoading, error } = useQuery({
+    queryKey: ['subscription-plans'],
+    queryFn: async () => {
+      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || 'https://8e87a6b0797a.ngrok-free.app'}/api/subscription-plans`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch subscription plans: ${response.statusText}`);
+      }
+      
+      return response.json();
+    },
+  }) as { data: SubscriptionPlansResponse | undefined; isLoading: boolean; error: any };
 
   // Check for success/cancel parameters in URL
   useEffect(() => {
@@ -139,6 +134,36 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
     console.log(`Selected plan: ${planName} at $${price}/${isAnnual ? 'year' : 'month'}`);
   };
 
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading subscription plans...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-red-500 mb-4">Failed to load subscription plans</p>
+        <Button onClick={() => window.location.reload()}>Try Again</Button>
+      </div>
+    );
+  }
+
+  if (!plansData) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">No subscription plans available</p>
+      </div>
+    );
+  }
+
+  const plans = isAnnual ? (plansData?.yearly || []) : (plansData?.monthly || []);
+
   return (
     <div className="space-y-6">
       {/* Billing Toggle */}
@@ -153,31 +178,34 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
         />
         <Label htmlFor="billing-toggle" className={isAnnual ? "font-semibold" : ""}>
           Annual
-          <Badge variant="secondary" className="ml-2">
-            Save 20%
-          </Badge>
+          {plansData?.yearly?.length > 0 && plansData.yearly[0]?.annual_savings && (
+            <Badge variant="secondary" className="ml-2">
+              Save ${plansData.yearly[0].annual_savings}
+            </Badge>
+          )}
         </Label>
       </div>
 
       {/* Plans Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {plans.map((plan) => {
-          const price = isAnnual ? plan.annualPrice : plan.monthlyPrice;
-          const isCurrentPlan = currentPlan === plan.id;
-          
+          const planId = getPlanId(plan.plan_name);
+          const isCurrentPlan = currentPlan === planId;
+          const planIcon = getPlanIcon(plan.plan_name);
+          const buttonText = getButtonText(plan.plan_name);
+          const buttonVariant = getButtonVariant(plan.plan_name);
+          const isPopular = isPlanPopular(plan.plan_name);
+
           return (
-            <Card 
-              key={plan.id} 
-              className={`relative ${plan.popular ? 'border-primary shadow-lg scale-105' : ''} ${isCurrentPlan ? 'bg-muted/50' : ''}`}
-            >
-              {plan.popular && (
+            <Card key={plan.subscription_plan_id} className={`relative ${isPopular ? 'border-primary shadow-lg' : ''}`}>
+              {isPopular && (
                 <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                  <Badge className="bg-primary text-primary-foreground">
+                  <Badge variant="default">
                     Most Popular
                   </Badge>
                 </div>
               )}
-              
+
               {isCurrentPlan && (
                 <div className="absolute -top-3 right-4">
                   <Badge variant="secondary">
@@ -188,22 +216,27 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
 
               <CardHeader className="text-center pb-4">
                 <div className="flex items-center justify-center mb-2">
-                  {plan.icon}
+                  {planIcon}
                 </div>
-                <CardTitle className="text-xl font-bold">{plan.name}</CardTitle>
+                <CardTitle className="text-xl font-bold">{plan.plan_name}</CardTitle>
                 <p className="text-sm text-muted-foreground mt-2">
-                  {plan.description}
+                  {plan.plan_description}
                 </p>
                 <div className="mt-4">
                   <div className="flex items-baseline justify-center">
-                    <span className="text-3xl font-bold">${price}</span>
+                    <span className="text-3xl font-bold">${plan.final_price}</span>
                     <span className="text-muted-foreground ml-1">
                       /{isAnnual ? 'year' : 'month'}
                     </span>
                   </div>
-                  {isAnnual && (
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Billed annually
+                  {plan.original_price !== plan.final_price && (
+                    <p className="text-sm text-muted-foreground mt-1 line-through">
+                      Originally ${plan.original_price}/{isAnnual ? 'year' : 'month'}
+                    </p>
+                  )}
+                  {isAnnual && plan.annual_savings && (
+                    <p className="text-sm text-green-600 mt-1 font-medium">
+                      Save ${plan.annual_savings} annually
                     </p>
                   )}
                 </div>
@@ -214,23 +247,23 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
                 <ul className="space-y-2">
                   {plan.features.map((feature, index) => (
                     <li key={index} className="flex items-start space-x-2">
-                      <Check 
-                        className={`w-4 h-4 mt-0.5 flex-shrink-0 ${
-                          feature.included 
-                            ? 'text-green-500' 
-                            : 'text-muted-foreground opacity-50'
-                        }`}
-                      />
-                      <span className={`text-sm ${
-                        feature.included 
-                          ? 'text-foreground' 
-                          : 'text-muted-foreground line-through'
-                      }`}>
-                        {feature.text}
-                      </span>
+                      <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-green-500" />
+                      <div className="text-sm">
+                        <span className="font-medium">{feature.feature_name}:</span>
+                        <span className="text-muted-foreground ml-1">{feature.feature_value}</span>
+                      </div>
                     </li>
                   ))}
                 </ul>
+
+                {/* ROI Display */}
+                {plan.estimated_monthly_roi > 0 && (
+                  <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
+                    <p className="text-sm text-green-700 dark:text-green-300">
+                      <span className="font-medium">Estimated Monthly ROI:</span> ${plan.estimated_monthly_roi.toLocaleString()}
+                    </p>
+                  </div>
+                )}
 
                 {/* Action Button */}
                 <div className="pt-4">
@@ -242,35 +275,35 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
                     >
                       Current Plan
                     </Button>
-                  ) : plan.id === "enterprise" ? (
+                  ) : planId === "enterprise" ? (
                     <Button
-                      variant={plan.buttonVariant}
+                      variant={buttonVariant}
                       className="w-full"
-                      onClick={() => handlePlanSelection(plan.id, plan.name, price)}
+                      onClick={() => handlePlanSelection(planId, plan.plan_name, plan.final_price)}
                     >
-                      {plan.buttonText}
+                      {buttonText}
                     </Button>
                   ) : (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button
-                          variant={plan.buttonVariant}
+                          variant={buttonVariant}
                           className="w-full"
                         >
-                          {currentPlan === "starter" && plan.id !== "starter" ? "Upgrade to " + plan.name : plan.buttonText}
+                          {currentPlan === "starter" && planId !== "starter" ? "Upgrade to " + plan.plan_name : buttonText}
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>
-                            {currentPlan === "starter" && plan.id !== "starter" ? "Upgrade" : "Start"} {plan.name} Plan
+                            {currentPlan === "starter" && planId !== "starter" ? "Upgrade" : "Start"} {plan.plan_name} Plan
                           </AlertDialogTitle>
                           <AlertDialogDescription>
-                            {currentPlan === "starter" && plan.id !== "starter" ? (
-                              <>You're about to upgrade to the {plan.name} plan at ${price}/{isAnnual ? 'year' : 'month'}. 
-                              Your billing will be updated immediately and you'll have access to all {plan.name} features.</>
+                            {currentPlan === "starter" && planId !== "starter" ? (
+                              <>You're about to upgrade to the {plan.plan_name} plan at ${plan.final_price}/{isAnnual ? 'year' : 'month'}. 
+                              Your billing will be updated immediately and you'll have access to all {plan.plan_name} features.</>
                             ) : (
-                              <>You're about to start the {plan.name} plan at ${price}/{isAnnual ? 'year' : 'month'}. 
+                              <>You're about to start the {plan.plan_name} plan at ${plan.final_price}/{isAnnual ? 'year' : 'month'}. 
                               You'll get a 14-day free trial to explore all features.</>
                             )}
                           </AlertDialogDescription>
@@ -278,11 +311,11 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
                           <StripeCheckout
-                            planType={plan.id as 'starter' | 'professional' | 'enterprise'}
+                            planType={planId as 'starter' | 'professional' | 'enterprise'}
                             billingCycle={isAnnual ? 'annual' : 'monthly'}
                             className="bg-primary text-primary-foreground hover:bg-primary/90"
                           >
-                            {currentPlan === "starter" && plan.id !== "starter" ? "Upgrade Now" : "Start Free Trial"}
+                            {currentPlan === "starter" && planId !== "starter" ? "Upgrade Now" : "Start Free Trial"}
                           </StripeCheckout>
                         </AlertDialogFooter>
                       </AlertDialogContent>
@@ -299,7 +332,7 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
       <div className="text-center mt-8 p-6 bg-muted/30 rounded-lg">
         <h3 className="font-semibold mb-2">30-Day Money-Back Guarantee</h3>
         <p className="text-sm text-muted-foreground">
-          Try Elite Wellness Spa management risk-free for 30 days. If you don't see improved business operations, 
+          Try Voxxell risk-free for 30 days. If you don't see improved business operations, 
           we'll refund every penny. No questions asked.
         </p>
       </div>

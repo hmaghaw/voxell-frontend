@@ -120,6 +120,10 @@ The application follows a modern frontend-first architecture with external API i
 ## Recent Changes
 
 ### February 5, 2025
+- **Dynamic Subscription Plans Integration**: Replaced hardcoded subscription plans with real API data from GET /api/subscription-plans endpoint
+- **Real-time Pricing Display**: System now fetches and displays actual pricing, features, estimated ROI, and annual savings from external API
+- **Enhanced Plan Features**: Each plan shows feature_name and feature_value pairs with estimated monthly ROI calculations
+- **API-Driven Plan Configuration**: Plans automatically adapt to API changes including pricing adjustments and feature updates
 - **Stripe Payment Integration**: Complete Stripe subscription system integrated with all three pricing tiers (Starter $99, Professional $249, Enterprise $599)
 - **Secure Payment Processing**: Implemented Stripe Checkout with proper session handling, success/failure redirects, and webhook support for subscription management
 - **Professional Payment Flow**: Created StripeCheckout component with loading states, error handling, and seamless integration with existing subscription plans
