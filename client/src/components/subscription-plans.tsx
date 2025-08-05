@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import React from "react";
 import { useToast } from "@/hooks/use-toast";
 import StripeCheckout from "./stripe-checkout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +26,7 @@ interface SubscriptionPlan {
   estimated_monthly_roi: number;
   annual_savings?: number;
   features: PlanFeature[];
+  is_current_plan?: boolean;
 }
 
 interface SubscriptionPlansResponse {
@@ -77,10 +79,21 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
   const [isAnnual, setIsAnnual] = useState(false);
   const { toast } = useToast();
 
+  // Get customer_id from localStorage or default to 1 for testing
+  const getCustomerId = () => {
+    const storedCustomerId = localStorage.getItem('customer_id');
+    return storedCustomerId ? parseInt(storedCustomerId) : 1;
+  };
+
   // Fetch subscription plans from external API
   const { data: plansData, isLoading, error } = useQuery({
-    queryKey: ['subscription-plans'],
-    queryFn: () => makeAPIRequest('/api/subscription-plans'),
+    queryKey: ['subscription-plans', getCustomerId()],
+    queryFn: () => makeAPIRequest('/api/subscription-plans', {
+      method: 'POST',
+      body: JSON.stringify({
+        customer_id: getCustomerId()
+      })
+    }),
   }) as { data: SubscriptionPlansResponse | undefined; isLoading: boolean; error: any };
 
   // Check for success/cancel parameters in URL
@@ -163,7 +176,48 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
     );
   }
 
+  // Find current plan and detect billing cycle
+  const currentPlanFromAPI = [...(plansData?.monthly || []), ...(plansData?.yearly || [])].find(p => p.is_current_plan);
+  
+  // Set billing toggle based on current plan if found
+  const currentPlanIsYearly = plansData?.yearly?.some(p => p.is_current_plan) || false;
+  
+  // Update isAnnual state based on current plan on first load
+  React.useEffect(() => {
+    if (currentPlanFromAPI) {
+      setIsAnnual(currentPlanIsYearly);
+    }
+  }, [currentPlanFromAPI, currentPlanIsYearly]);
+
   const plans = isAnnual ? (plansData?.yearly || []) : (plansData?.monthly || []);
+  
+  // Helper function to determine plan order for upgrade/downgrade logic
+  const getPlanOrder = (planName: string): number => {
+    const name = planName.toLowerCase();
+    if (name.includes('starter')) return 1;
+    if (name.includes('professional')) return 2; 
+    if (name.includes('enterprise')) return 3;
+    return 0;
+  };
+  
+  // Helper function to get button text based on current plan
+  const getUpgradeDowngradeButtonText = (plan: SubscriptionPlan): string => {
+    if (plan.is_current_plan) return 'Current Plan';
+    if (plan.plan_name.toLowerCase().includes('enterprise')) return 'Contact Sales';
+    
+    if (currentPlanFromAPI) {
+      const currentOrder = getPlanOrder(currentPlanFromAPI.plan_name);
+      const planOrder = getPlanOrder(plan.plan_name);
+      
+      if (planOrder > currentOrder) {
+        return `Upgrade to ${plan.plan_name}`;
+      } else if (planOrder < currentOrder) {
+        return `Downgrade to ${plan.plan_name}`;
+      }
+    }
+    
+    return 'Start Free Trial';
+  };
 
   return (
     <div className="space-y-6">
@@ -191,9 +245,9 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {plans.map((plan) => {
           const planId = getPlanId(plan.plan_name);
-          const isCurrentPlan = currentPlan === planId;
+          const isCurrentPlan = plan.is_current_plan || false;
           const planIcon = getPlanIcon(plan.plan_name);
-          const buttonText = getButtonText(plan.plan_name);
+          const dynamicButtonText = getUpgradeDowngradeButtonText(plan);
           const buttonVariant = getButtonVariant(plan.plan_name);
           const isPopular = isPlanPopular(plan.plan_name);
 
@@ -282,7 +336,7 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
                       className="w-full"
                       onClick={() => handlePlanSelection(planId, plan.plan_name, plan.final_price)}
                     >
-                      {buttonText}
+                      {dynamicButtonText}
                     </Button>
                   ) : (
                     <AlertDialog>
@@ -291,18 +345,24 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
                           variant={buttonVariant}
                           className="w-full"
                         >
-                          {currentPlan === "starter" && planId !== "starter" ? "Upgrade to " + plan.plan_name : buttonText}
+                          {dynamicButtonText}
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>
-                            {currentPlan === "starter" && planId !== "starter" ? "Upgrade" : "Start"} {plan.plan_name} Plan
+                            {dynamicButtonText.includes('Upgrade') && 'Upgrade to '}
+                            {dynamicButtonText.includes('Downgrade') && 'Downgrade to '}
+                            {!dynamicButtonText.includes('Upgrade') && !dynamicButtonText.includes('Downgrade') && 'Start '}
+                            {plan.plan_name} Plan
                           </AlertDialogTitle>
                           <AlertDialogDescription>
-                            {currentPlan === "starter" && planId !== "starter" ? (
+                            {dynamicButtonText.includes('Upgrade') ? (
                               <>You're about to upgrade to the {plan.plan_name} plan at ${plan.final_price}/{isAnnual ? 'year' : 'month'}. 
                               Your billing will be updated immediately and you'll have access to all {plan.plan_name} features.</>
+                            ) : dynamicButtonText.includes('Downgrade') ? (
+                              <>You're about to downgrade to the {plan.plan_name} plan at ${plan.final_price}/{isAnnual ? 'year' : 'month'}. 
+                              Your plan will be changed at the next billing cycle to avoid service interruption.</>
                             ) : (
                               <>You're about to start the {plan.plan_name} plan at ${plan.final_price}/{isAnnual ? 'year' : 'month'}. 
                               You'll get a 14-day free trial to explore all features.</>
@@ -316,7 +376,9 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
                             billingCycle={isAnnual ? 'annual' : 'monthly'}
                             className="bg-primary text-primary-foreground hover:bg-primary/90"
                           >
-                            {currentPlan === "starter" && planId !== "starter" ? "Upgrade Now" : "Start Free Trial"}
+                            {dynamicButtonText.includes('Upgrade') && 'Upgrade Now'}
+                            {dynamicButtonText.includes('Downgrade') && 'Downgrade'}
+                            {!dynamicButtonText.includes('Upgrade') && !dynamicButtonText.includes('Downgrade') && 'Start Free Trial'}
                           </StripeCheckout>
                         </AlertDialogFooter>
                       </AlertDialogContent>

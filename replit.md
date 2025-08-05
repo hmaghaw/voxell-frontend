@@ -135,6 +135,9 @@ The application follows a modern frontend-first architecture with external API i
 - **API URL Management**: Created robust fallback system ensuring compatibility with current ngrok URL (https://332fcc80fcaf.ngrok-free.app)
 - **Complete API Centralization**: Fixed Calendar, Services, and Phone Numbers forms by updating all remaining hardcoded fetch calls to use centralized makeAPIRequest function
 - **Enhanced ROI Display**: Centered Estimated Monthly ROI text and positioned it above Features section in subscription plans for better visibility
+- **Smart Subscription Management**: Updated subscription plans to use POST /api/subscription-plans with customer_id payload and implemented intelligent current plan detection using is_current_plan field
+- **Dynamic Plan Buttons**: Implemented upgrade/downgrade logic with plans to the left of current plan showing "Downgrade to [Plan]" and plans to the right showing "Upgrade to [Plan]"
+- **Automatic Billing Cycle Detection**: System now automatically sets monthly/yearly toggle based on customer's current plan billing cycle from API response
 - **Verified API Integration**: Confirmed successful Flask API connectivity across all endpoints with centralized configuration working correctly
 
 ### January 31, 2025
