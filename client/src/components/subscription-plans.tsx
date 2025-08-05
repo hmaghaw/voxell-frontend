@@ -11,6 +11,7 @@ import { Check, Star, Crown, Zap, Loader2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useQuery } from '@tanstack/react-query';
 import { makeAPIRequest } from '@/lib/config';
+import { getBusinessId } from '@/lib/auth';
 
 interface PlanFeature {
   feature_name: string;
@@ -79,21 +80,35 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
   const [isAnnual, setIsAnnual] = useState(false);
   const { toast } = useToast();
 
-  // Get customer_id from localStorage or default to 1 for testing
-  const getCustomerId = () => {
-    const storedCustomerId = localStorage.getItem('customer_id');
-    return storedCustomerId ? parseInt(storedCustomerId) : 1;
-  };
+  // Get current business ID from authenticated user (moved outside to avoid hook order issues)
+  const businessId = getBusinessId();
+  const fallbackId = localStorage.getItem('business_id') || 
+                    localStorage.getItem('customer_id') ||
+                    localStorage.getItem('businessId');
+  
+  const customerId = businessId ? parseInt(businessId) : (fallbackId ? parseInt(fallbackId) : null);
+  
+  // Debug: Log the customer ID being used for API calls
+  console.log('💼 Using customer_id:', customerId, 'for subscription plans API');
 
   // Fetch subscription plans from external API
   const { data: plansData, isLoading, error } = useQuery({
-    queryKey: ['subscription-plans', getCustomerId()],
-    queryFn: () => makeAPIRequest('/api/subscription-plans', {
-      method: 'POST',
-      body: JSON.stringify({
-        customer_id: getCustomerId()
-      })
-    }),
+    queryKey: ['subscription-plans', customerId],
+    queryFn: () => {
+      if (!customerId) {
+        throw new Error('No business ID available - please log in');
+      }
+      
+      console.log('Fetching subscription plans for customer_id:', customerId);
+      
+      return makeAPIRequest('/api/subscription-plans', {
+        method: 'POST',
+        body: JSON.stringify({
+          customer_id: customerId
+        })
+      });
+    },
+    enabled: !!customerId, // Only fetch if we have a valid customer ID
   }) as { data: SubscriptionPlansResponse | undefined; isLoading: boolean; error: any };
 
   // Check for success/cancel parameters in URL
