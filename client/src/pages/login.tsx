@@ -12,6 +12,7 @@ import { z } from "zod";
 import { Eye, EyeOff, Building2 } from "lucide-react";
 import { authenticateSecurely, storeAuthData } from "@/lib/secureAuth";
 import { useToast } from "@/hooks/use-toast";
+import { API_CONFIG } from "@/lib/config";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -142,7 +143,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
       console.log('📤 Payload being sent:', payload);
       console.log('📤 JSON string:', JSON.stringify(payload));
       
-      const response = await fetch(`${import.meta.env.VITE_EXTERNAL_API_BASE_URL || "https://332fcc80fcaf.ngrok-free.app"}/api/auth/signup`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/api/auth/signup`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
