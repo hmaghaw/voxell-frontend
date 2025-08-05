@@ -23,7 +23,10 @@ export const API_CONFIG = {
   },
   HEADERS: {
     'Content-Type': 'application/json',
-    'ngrok-skip-browser-warning': 'true'
+    'ngrok-skip-browser-warning': 'true',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, ngrok-skip-browser-warning'
   }
 } as const;
 
@@ -37,6 +40,8 @@ export async function makeAPIRequest(endpoint: string, options: RequestInit = {}
     
     const defaultOptions: RequestInit = {
       ...options,
+      mode: 'cors',
+      credentials: 'omit',
       headers: {
         ...API_CONFIG.HEADERS,
         ...(options.headers || {})

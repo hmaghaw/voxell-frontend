@@ -103,6 +103,13 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
       
       return makeAPIRequest('/api/subscription-plans', {
         method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        headers: {
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
+          'Accept': 'application/json'
+        },
         body: JSON.stringify({
           customer_id: customerId
         })
