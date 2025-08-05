@@ -1,6 +1,19 @@
 // Centralized API configuration
 const getApiBaseUrl = () => {
-  // Use fallback URL directly since environment variable is not working properly
+  // Get environment variable from Vite
+  const envUrl = import.meta.env.VITE_EXTERNAL_API_BASE_URL;
+  
+  // Debug logging
+  console.log('Raw env value:', envUrl);
+  console.log('All env vars:', import.meta.env);
+  
+  // Check if environment variable is set and valid
+  if (envUrl && envUrl !== 'undefined' && !envUrl.includes('VITE_EXTERNAL_API_BASE_URL')) {
+    return envUrl;
+  }
+  
+  // Fallback URL
+  console.warn('Using fallback URL - VITE_EXTERNAL_API_BASE_URL not properly set');
   return 'https://332fcc80fcaf.ngrok-free.app';
 };
 
