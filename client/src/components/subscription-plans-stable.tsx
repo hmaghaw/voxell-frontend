@@ -27,6 +27,7 @@ interface SubscriptionPlan {
   annual_savings?: number;
   features: PlanFeature[];
   is_current_plan?: boolean;
+  button_title: string;
 }
 
 interface SubscriptionPlansResponse {
@@ -135,25 +136,9 @@ export default function SubscriptionPlansStable({ currentPlan = "starter" }: Sub
     return 0;
   };
 
-  const getUpgradeDowngradeButtonText = (plan: SubscriptionPlan): string => {
+  const getButtonText = (plan: SubscriptionPlan): string => {
     if (plan.is_current_plan) return 'Current Plan';
-    if (plan.plan_name.toLowerCase().includes('enterprise')) return 'Contact Sales';
-    
-    if (plansData) {
-      const currentPlanFromAPI = [...(plansData?.monthly || []), ...(plansData?.yearly || [])].find(p => p.is_current_plan);
-      if (currentPlanFromAPI) {
-        const currentOrder = getPlanOrder(currentPlanFromAPI.plan_name);
-        const planOrder = getPlanOrder(plan.plan_name);
-        
-        if (planOrder > currentOrder) {
-          return `Upgrade to ${plan.plan_name}`;
-        } else if (planOrder < currentOrder) {
-          return `Downgrade to ${plan.plan_name}`;
-        }
-      }
-    }
-    
-    return 'Start Free Trial';
+    return plan.button_title;
   };
 
   // Render loading state
@@ -238,15 +223,8 @@ export default function SubscriptionPlansStable({ currentPlan = "starter" }: Sub
         {plans.map((plan) => (
           <Card 
             key={plan.subscription_plan_id} 
-            className={`relative ${plan.is_current_plan ? 'ring-2 ring-primary' : ''} ${plan.plan_name.toLowerCase().includes('professional') ? 'border-primary shadow-lg scale-105' : ''}`}
+            className={`relative ${plan.is_current_plan ? 'ring-2 ring-primary' : ''}`}
           >
-            {plan.plan_name.toLowerCase().includes('professional') && (
-              <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                <Badge className="bg-primary text-primary-foreground">
-                  Most Popular
-                </Badge>
-              </div>
-            )}
             
             {plan.is_current_plan && (
               <div className="absolute -top-3 right-3">
@@ -339,8 +317,8 @@ export default function SubscriptionPlansStable({ currentPlan = "starter" }: Sub
                     planName={plan.plan_name}
                     price={plan.final_price}
                     billing={isAnnual ? 'annual' : 'monthly'}
-                    buttonText={getUpgradeDowngradeButtonText(plan)}
-                    variant={plan.plan_name.toLowerCase().includes('professional') ? 'default' : 'outline'}
+                    buttonText={getButtonText(plan)}
+                    variant="outline"
                   />
                 )}
               </div>
