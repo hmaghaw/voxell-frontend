@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
 import { User, Bell, Palette, Plug, Shield, Upload, CreditCard } from "lucide-react";
-import SubscriptionPlans from "@/components/subscription-plans";
+import SubscriptionPlans from "@/components/subscription-plans-stable";
 
 export default function Settings() {
   const { user } = useAuth();

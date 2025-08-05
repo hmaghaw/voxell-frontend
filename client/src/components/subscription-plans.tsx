@@ -205,7 +205,7 @@ export default function SubscriptionPlans({ currentPlan = "starter" }: Subscript
   const currentPlanIsYearly = plansData?.yearly?.some(p => p.is_current_plan) || false;
   
   // Update isAnnual state based on current plan on first load
-  React.useEffect(() => {
+  useEffect(() => {
     if (currentPlanFromAPI) {
       setIsAnnual(currentPlanIsYearly);
     }
