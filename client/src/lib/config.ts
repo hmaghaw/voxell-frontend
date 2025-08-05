@@ -3,13 +3,13 @@ const getApiBaseUrl = () => {
   const envUrl = import.meta.env.VITE_EXTERNAL_API_BASE_URL;
   
   // Check if the environment variable is properly set
-  if (!envUrl || envUrl === 'VITE_EXTERNAL_API_BASE_URL' || envUrl.trim() === 'VITE_EXTERNAL_API_BASE_URL') {
+  if (!envUrl) {
     // Fallback to the current ngrok URL - configured via .env file
     console.warn('VITE_EXTERNAL_API_BASE_URL not set, using fallback URL');
     return 'https://332fcc80fcaf.ngrok-free.app';
   }
   
-  return envUrl.trim();
+  return envUrl;
 };
 
 export const API_CONFIG = {
